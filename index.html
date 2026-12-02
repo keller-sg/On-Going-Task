@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>On Going Task</title>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#273449; --text:#e2e8f0; --muted:#94a3b8;
+    --line:#334155; --accent:#38bdf8;
+    --prog:#f59e0b; --queue:#a78bfa; --pend:#f87171; --done:#34d399;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);
+       padding:env(safe-area-inset-top) 0 80px}
+  header{position:sticky;top:0;z-index:5;background:rgba(15,23,42,.95);backdrop-filter:blur(8px);
+         border-bottom:1px solid var(--line);padding:14px 16px 10px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:900px;margin:0 auto}
+  h1{font-size:20px;margin:0}
+  .sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:8px 12px;
+       font-size:14px;cursor:pointer}
+  .btn.primary{background:var(--accent);color:#0f172a;border-color:var(--accent);font-weight:600}
+  .btn.danger{color:#fca5a5;border-color:#7f1d1d}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:900px;margin:12px auto 0}
+  .stat{background:var(--card);border-radius:12px;padding:8px;text-align:center;border-top:3px solid}
+  .stat b{display:block;font-size:22px}
+  .stat span{font-size:11px;color:var(--muted)}
+  main{max-width:900px;margin:0 auto;padding:12px 16px}
+  .search{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);
+          color:var(--text);font-size:15px;margin-bottom:12px}
+  section{margin-bottom:18px}
+  section h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+  .dot{width:10px;height:10px;border-radius:50%}
+  .count{font-size:12px;color:var(--muted);font-weight:400}
+  .task{background:var(--card);border-radius:12px;padding:12px;margin-bottom:8px;border-left:4px solid var(--line)}
+  .task .t{font-weight:600;font-size:15px;word-break:break-word}
+  .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:12px;color:var(--muted)}
+  .pill{background:var(--card2);border-radius:999px;padding:2px 8px}
+  .pri-High{color:#fca5a5}.pri-Medium{color:#fcd34d}.pri-Low{color:#86efac}
+  .overdue{color:#fca5a5;font-weight:600}
+  .rem{font-size:13px;color:#cbd5e1;margin-top:6px;white-space:pre-wrap;word-break:break-word}
+  .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .actions .btn{padding:5px 9px;font-size:12px}
+  .empty{color:var(--muted);font-size:13px;padding:6px 2px}
+  details summary{cursor:pointer;list-style:none}
+  details summary::-webkit-details-marker{display:none}
+  .fab{position:fixed;right:18px;bottom:22px;width:56px;height:56px;border-radius:50%;font-size:28px;
+       background:var(--accent);color:#0f172a;border:none;box-shadow:0 6px 20px rgba(0,0,0,.4);cursor:pointer;display:none}
+  dialog{border:none;border-radius:16px;background:var(--card);color:var(--text);width:min(520px,94vw);padding:18px}
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+  input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);
+       color:var(--text);font-size:15px;font-family:inherit}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .msg{font-size:13px;color:var(--muted);text-align:center;padding:30px 10px}
+  .err{color:#fca5a5}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div>
+      <h1>📋 On Going Task</h1>
+      <div class="sub" id="updated">Connecting…</div>
+    </div>
+    <button class="btn" id="authBtn">Admin login</button>
+  </div>
+  <div class="stats">
+    <div class="stat" style="border-color:var(--prog)"><b id="n-prog">0</b><span>In Progress</span></div>
+    <div class="stat" style="border-color:var(--queue)"><b id="n-queue">0</b><span>In Queue</span></div>
+    <div class="stat" style="border-color:var(--pend)"><b id="n-pend">0</b><span>Pending</span></div>
+    <div class="stat" style="border-color:var(--done)"><b id="n-done">0</b><span>Done</span></div>
+  </div>
+</header>
+
+<main>
+  <input class="search" id="search" placeholder="🔍 Search task, person, remarks…">
+  <div id="list"><div class="msg">Loading tasks…</div></div>
+</main>
+
+<button class="fab" id="fab" title="Add task">+</button>
+
+<dialog id="dlg">
+  <form id="form" method="dialog">
+    <h3 id="dlgTitle" style="margin:0 0 4px">Add task</h3>
+    <label>Task *</label>
+    <input id="f-title" required maxlength="200">
+    <div class="row">
+      <div><label>Status</label>
+        <select id="f-status">
+          <option>In Progress</option><option selected>In Queue</option><option>Pending</option><option>Done</option>
+        </select></div>
+      <div><label>Priority</label>
+        <select id="f-priority"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Assigned to</label><input id="f-assignee" maxlength="80"></div>
+      <div><label>Due date</label><input id="f-due" type="date"></div>
+    </div>
+    <label>Remarks</label>
+    <textarea id="f-remarks" rows="3" maxlength="1000"></textarea>
+    <div class="actions" style="justify-content:flex-end;margin-top:16px">
+      <button type="button" class="btn" id="cancelBtn">Cancel</button>
+      <button type="submit" class="btn primary" id="saveBtn">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBGJN2DoUUHKVFGW69rU5rbbqcn7H1zXCo",
+  authDomain: "on-going-task.firebaseapp.com",
+  projectId: "on-going-task",
+  storageBucket: "on-going-task.firebasestorage.app",
+  messagingSenderId: "15205442787",
+  appId: "1:15205442787:web:ce4652366732ddaa48d1d6"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+const tasksCol = collection(db, "tasks");
+
+const STATUSES = [
+  { key: "In Progress", id: "prog",  color: "var(--prog)" },
+  { key: "In Queue",    id: "queue", color: "var(--queue)" },
+  { key: "Pending",     id: "pend",  color: "var(--pend)" },
+  { key: "Done",        id: "done",  color: "var(--done)" }
+];
+const PRI = { High: 0, Medium: 1, Low: 2 };
+
+let tasks = [];
+let isAdmin = false;
+let editingId = null;
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+function fmtDate(s) {
+  if (!s) return "";
+  const d = new Date(s + "T00:00:00");
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+function isOverdue(t) {
+  if (!t.due || t.status === "Done") return false;
+  const today = new Date(); today.setHours(0,0,0,0);
+  return new Date(t.due + "T00:00:00") < today;
+}
+
+function render() {
+  const q = $("search").value.trim().toLowerCase();
+  const list = $("list");
+  list.replaceChildren();
+
+  for (const s of STATUSES) {
+    const all = tasks.filter(t => (t.status || "Pending") === s.key);
+    $("n-" + s.id).textContent = all.length;
+    const items = all
+      .filter(t => !q || [t.title, t.assignee, t.remarks].some(v => (v || "").toLowerCase().includes(q)))
+      .sort((a, b) => (PRI[a.priority] ?? 1) - (PRI[b.priority] ?? 1)
+        || (a.due || "9999").localeCompare(b.due || "9999")
+        || (a.createdMs || 0) - (b.createdMs || 0));
+
+    const sec = el("section");
+    const h = el("h2");
+    const dot = el("span", "dot"); dot.style.background = s.color;
+    h.append(dot, s.key + " ", el("span", "count", `(${items.length})`));
+
+    const body = el("div");
+    if (!items.length) body.append(el("div", "empty", q ? "No match" : "No tasks"));
+    items.forEach((t, i) => body.append(taskCard(t, s, i)));
+
+    if (s.key === "Done") {
+      const det = el("details");
+      const sum = el("summary"); sum.append(h);
+      h.append(el("span", "count", " · tap to show"));
+      det.append(sum, body);
+      sec.append(det);
+    } else {
+      sec.append(h, body);
+    }
+    list.append(sec);
+  }
+}
+
+function taskCard(t, s, i) {
+  const c = el("div", "task");
+  c.style.borderLeftColor = s.color;
+  const prefix = s.key === "In Queue" ? `#${i + 1}  ` : "";
+  c.append(el("div", "t", prefix + (t.title || "(untitled)")));
+
+  const meta = el("div", "meta");
+  meta.append(el("span", "pill pri-" + (t.priority || "Medium"), "● " + (t.priority || "Medium")));
+  if (t.assignee) meta.append(el("span", "pill", "👤 " + t.assignee));
+  if (t.due) meta.append(el("span", "pill" + (isOverdue(t) ? " overdue" : ""), (isOverdue(t) ? "⚠ Overdue " : "📅 ") + fmtDate(t.due)));
+  if (t.updatedMs) meta.append(el("span", "", "Updated " + new Date(t.updatedMs).toLocaleString("en-GB", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" })));
+  c.append(meta);
+  if (t.remarks) c.append(el("div", "rem", t.remarks));
+
+  if (isAdmin) {
+    const a = el("div", "actions");
+    for (const st of STATUSES) {
+      if (st.key === t.status) continue;
+      const b = el("button", "btn", "→ " + st.key);
+      b.onclick = () => saveChange(t.id, { status: st.key });
+      a.append(b);
+    }
+    const e = el("button", "btn", "✏️ Edit"); e.onclick = () => openForm(t);
+    const d = el("button", "btn danger", "🗑 Delete");
+    d.onclick = async () => { if (confirm("Delete this task?")) { try { await deleteDoc(doc(db, "tasks", t.id)); } catch (err) { alertErr(err); } } };
+    a.append(e, d);
+    c.append(a);
+  }
+  return c;
+}
+
+function alertErr(err) {
+  console.error(err);
+  alert(err.code === "permission-denied"
+    ? "Not allowed. Make sure you are signed in with the admin Google account."
+    : "Error: " + (err.message || err));
+}
+
+async function saveChange(id, data) {
+  try { await updateDoc(doc(db, "tasks", id), { ...data, updatedAt: serverTimestamp() }); }
+  catch (err) { alertErr(err); }
+}
+
+function openForm(t) {
+  editingId = t ? t.id : null;
+  $("dlgTitle").textContent = t ? "Edit task" : "Add task";
+  $("f-title").value = t?.title || "";
+  $("f-status").value = t?.status || "In Queue";
+  $("f-priority").value = t?.priority || "Medium";
+  $("f-assignee").value = t?.assignee || "";
+  $("f-due").value = t?.due || "";
+  $("f-remarks").value = t?.remarks || "";
+  $("dlg").showModal();
+}
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const data = {
+    title: $("f-title").value.trim(),
+    status: $("f-status").value,
+    priority: $("f-priority").value,
+    assignee: $("f-assignee").value.trim(),
+    due: $("f-due").value,
+    remarks: $("f-remarks").value.trim(),
+    updatedAt: serverTimestamp()
+  };
+  if (!data.title) return;
+  $("saveBtn").disabled = true;
+  try {
+    if (editingId) await updateDoc(doc(db, "tasks", editingId), data);
+    else await addDoc(tasksCol, { ...data, createdAt: serverTimestamp() });
+    $("dlg").close();
+  } catch (err) { alertErr(err); }
+  $("saveBtn").disabled = false;
+});
+$("cancelBtn").onclick = () => $("dlg").close();
+$("fab").onclick = () => openForm(null);
+$("search").addEventListener("input", render);
+
+// Live data — everyone can read
+const loadTimer = setTimeout(() => {
+  if (!tasks.length) $("updated").textContent = "Still connecting… check your internet";
+}, 10000);
+onSnapshot(tasksCol, (snap) => {
+  clearTimeout(loadTimer);
+  tasks = snap.docs.map(d => {
+    const v = d.data();
+    return { id: d.id, ...v,
+      createdMs: v.createdAt?.toMillis?.() || 0,
+      updatedMs: v.updatedAt?.toMillis?.() || 0 };
+  });
+  $("updated").textContent = "Live · last checked " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  render();
+}, (err) => {
+  clearTimeout(loadTimer);
+  console.error(err);
+  $("list").replaceChildren(el("div", "msg err", "Cannot load tasks: " + (err.code || err.message)));
+  $("updated").textContent = "Offline";
+});
+
+// Admin login
+onAuthStateChanged(auth, (user) => {
+  isAdmin = !!user;
+  $("authBtn").textContent = user ? "Logout" : "Admin login";
+  $("fab").style.display = user ? "block" : "none";
+  render();
+});
+$("authBtn").onclick = async () => {
+  if (auth.currentUser) return signOut(auth);
+  const provider = new GoogleAuthProvider();
+  try { await signInWithPopup(auth, provider); }
+  catch (err) {
+    if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")
+      return signInWithRedirect(auth, provider);
+    if (err.code !== "auth/popup-closed-by-user" && err.code !== "auth/cancelled-popup-request") alertErr(err);
+  }
+};
+</script>
+</body>
+</html>
