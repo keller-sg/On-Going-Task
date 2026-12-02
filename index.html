@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
-<title>On Going Task</title>
+<title>Drafting On-Going-Task</title>
 <style>
   :root{
     --bg:#0f172a; --card:#1e293b; --card2:#273449; --text:#e2e8f0; --muted:#94a3b8;
@@ -30,6 +30,10 @@
   main{max-width:900px;margin:0 auto;padding:12px 16px}
   .search{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);
           color:var(--text);font-size:15px;margin-bottom:12px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px}
+  .chip{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+  .chip.on{background:var(--accent);color:#0f172a;border-color:var(--accent);font-weight:600}
+  .type{background:#0c4a6e;color:#bae6fd}
   section{margin-bottom:18px}
   section h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
   .dot{width:10px;height:10px;border-radius:50%}
@@ -62,7 +66,7 @@
 <header>
   <div class="top">
     <div>
-      <h1>📋 On Going Task</h1>
+      <h1>📋 Drafting On-Going-Task</h1>
       <div class="sub" id="updated">Connecting…</div>
     </div>
     <button class="btn" id="authBtn">Admin login</button>
@@ -77,6 +81,7 @@
 
 <main>
   <input class="search" id="search" placeholder="🔍 Search task, person, remarks…">
+  <div class="chips" id="chips"></div>
   <div id="list"><div class="msg">Loading tasks…</div></div>
 </main>
 
@@ -87,6 +92,10 @@
     <h3 id="dlgTitle" style="margin:0 0 4px">Add task</h3>
     <label>Task *</label>
     <input id="f-title" required maxlength="200">
+    <label>Type</label>
+    <select id="f-type">
+      <option>Tender</option><option>Shop Drawing</option><option>As-Built</option><option>Draft/Info</option>
+    </select>
     <div class="row">
       <div><label>Status</label>
         <select id="f-status">
@@ -136,6 +145,17 @@ const STATUSES = [
   { key: "Done",        id: "done",  color: "var(--done)" }
 ];
 const PRI = { High: 0, Medium: 1, Low: 2 };
+const TYPES = ["Tender", "Shop Drawing", "As-Built", "Draft/Info"];
+let typeFilter = "All";
+function renderChips() {
+  const box = $("chips"); box.replaceChildren();
+  for (const t of ["All", ...TYPES]) {
+    const n = t === "All" ? tasks.length : tasks.filter(x => x.type === t).length;
+    const b = el("button", "chip" + (typeFilter === t ? " on" : ""), `${t} (${n})`);
+    b.onclick = () => { typeFilter = t; render(); };
+    box.append(b);
+  }
+}
 
 let tasks = [];
 let isAdmin = false;
@@ -159,12 +179,13 @@ function render() {
   const q = $("search").value.trim().toLowerCase();
   const list = $("list");
   list.replaceChildren();
+  renderChips();
 
   for (const s of STATUSES) {
-    const all = tasks.filter(t => (t.status || "Pending") === s.key);
+    const all = tasks.filter(t => (t.status || "Pending") === s.key && (typeFilter === "All" || t.type === typeFilter));
     $("n-" + s.id).textContent = all.length;
     const items = all
-      .filter(t => !q || [t.title, t.assignee, t.remarks].some(v => (v || "").toLowerCase().includes(q)))
+      .filter(t => !q || [t.title, t.type, t.assignee, t.remarks].some(v => (v || "").toLowerCase().includes(q)))
       .sort((a, b) => (PRI[a.priority] ?? 1) - (PRI[b.priority] ?? 1)
         || (a.due || "9999").localeCompare(b.due || "9999")
         || (a.createdMs || 0) - (b.createdMs || 0));
@@ -198,6 +219,7 @@ function taskCard(t, s, i) {
   c.append(el("div", "t", prefix + (t.title || "(untitled)")));
 
   const meta = el("div", "meta");
+  if (t.type) meta.append(el("span", "pill type", t.type));
   meta.append(el("span", "pill pri-" + (t.priority || "Medium"), "● " + (t.priority || "Medium")));
   if (t.assignee) meta.append(el("span", "pill", "👤 " + t.assignee));
   if (t.due) meta.append(el("span", "pill" + (isOverdue(t) ? " overdue" : ""), (isOverdue(t) ? "⚠ Overdue " : "📅 ") + fmtDate(t.due)));
@@ -238,6 +260,7 @@ function openForm(t) {
   editingId = t ? t.id : null;
   $("dlgTitle").textContent = t ? "Edit task" : "Add task";
   $("f-title").value = t?.title || "";
+  $("f-type").value = t?.type || (typeFilter !== "All" ? typeFilter : "Shop Drawing");
   $("f-status").value = t?.status || "In Queue";
   $("f-priority").value = t?.priority || "Medium";
   $("f-assignee").value = t?.assignee || "";
@@ -250,6 +273,7 @@ $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const data = {
     title: $("f-title").value.trim(),
+    type: $("f-type").value,
     status: $("f-status").value,
     priority: $("f-priority").value,
     assignee: $("f-assignee").value.trim(),
