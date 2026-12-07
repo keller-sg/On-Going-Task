@@ -34,6 +34,8 @@
   .chip{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
   .chip.on{background:var(--accent);color:#0f172a;border-color:var(--accent);font-weight:600}
   .type{background:#0c4a6e;color:#bae6fd}
+  .kind-New{background:#14532d;color:#bbf7d0}
+  .kind-Re-Work{background:#7c2d12;color:#fed7aa}
   section{margin-bottom:18px}
   section h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
   .dot{width:10px;height:10px;border-radius:50%}
@@ -97,10 +99,14 @@
     <h3 id="dlgTitle" style="margin:0 0 4px">Add task</h3>
     <label>Task *</label>
     <input id="f-title" required maxlength="200">
-    <label>Type</label>
-    <select id="f-type">
-      <option>Tender</option><option>Shop Drawing</option><option>As-Built</option><option>Draft/Info</option>
-    </select>
+    <div class="row">
+      <div><label>Type</label>
+        <select id="f-type">
+          <option>Tender</option><option>Shop Drawing</option><option>As-Built</option><option>Draft/Info</option>
+        </select></div>
+      <div><label>New / Re-Work</label>
+        <select id="f-kind"><option>New</option><option>Re-Work</option></select></div>
+    </div>
     <div class="row">
       <div><label>Status</label>
         <select id="f-status">
@@ -210,7 +216,7 @@ function render() {
     const all = tasks.filter(t => (t.status || "Pending") === s.key && (typeFilter === "All" || t.type === typeFilter));
     $("n-" + s.id).textContent = all.length;
     const items = sortTasks(all
-      .filter(t => !q || [t.title, t.type, t.assignee, t.remarks].some(v => (v || "").toLowerCase().includes(q))));
+      .filter(t => !q || [t.title, t.type, t.kind, t.assignee, t.remarks].some(v => (v || "").toLowerCase().includes(q))));
 
     const sec = el("section");
     const h = el("h2");
@@ -254,6 +260,7 @@ function taskCard(t, s, i, prev, next) {
 
   const meta = el("div", "meta");
   if (t.type) meta.append(el("span", "pill type", t.type));
+  if (t.kind) meta.append(el("span", "pill kind-" + t.kind, t.kind === "Re-Work" ? "↻ Re-Work" : "✦ New"));
   meta.append(el("span", "pill pri-" + (t.priority || "Medium"), "● " + (t.priority || "Medium")));
   if (t.assignee) meta.append(el("span", "pill", "👤 " + t.assignee));
   if (t.due) meta.append(el("span", "pill" + (isOverdue(t) ? " overdue" : ""), (isOverdue(t) ? "⚠ Overdue " : "📅 ") + fmtDate(t.due)));
@@ -295,6 +302,7 @@ function openForm(t) {
   $("dlgTitle").textContent = t ? "Edit task" : "Add task";
   $("f-title").value = t?.title || "";
   $("f-type").value = t?.type || (typeFilter !== "All" ? typeFilter : "Shop Drawing");
+  $("f-kind").value = t?.kind || "New";
   $("f-status").value = t?.status || "In Queue";
   $("f-priority").value = t?.priority || "Medium";
   $("f-assignee").value = t?.assignee || "";
@@ -308,6 +316,7 @@ $("form").addEventListener("submit", async (e) => {
   const data = {
     title: $("f-title").value.trim(),
     type: $("f-type").value,
+    kind: $("f-kind").value,
     status: $("f-status").value,
     priority: $("f-priority").value,
     assignee: $("f-assignee").value.trim(),
