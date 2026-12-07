@@ -39,7 +39,12 @@
   .dot{width:10px;height:10px;border-radius:50%}
   .count{font-size:12px;color:var(--muted);font-weight:400}
   .task{background:var(--card);border-radius:12px;padding:12px;margin-bottom:8px;border-left:4px solid var(--line)}
-  .task .t{font-weight:600;font-size:15px;word-break:break-word}
+  .task .t{font-weight:600;font-size:15px;word-break:break-word;flex:1}
+  .trow{display:flex;align-items:flex-start;gap:8px}
+  .move{display:flex;gap:4px;flex-shrink:0}
+  .move button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--card2);
+               color:var(--text);font-size:15px;cursor:pointer;padding:0}
+  .move button:disabled{opacity:.25;cursor:default}
   .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:12px;color:var(--muted)}
   .pill{background:var(--card2);border-radius:999px;padding:2px 8px}
   .pri-High{color:#fca5a5}.pri-Medium{color:#fcd34d}.pri-Low{color:#86efac}
@@ -119,7 +124,7 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp }
+import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, writeBatch }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -175,6 +180,26 @@ function isOverdue(t) {
   return new Date(t.due + "T00:00:00") < today;
 }
 
+// Default order: priority, due date, created. A manual order (set with the arrow buttons) overrides it.
+function sortTasks(arr) {
+  return arr.slice()
+    .sort((a, b) => (PRI[a.priority] ?? 1) - (PRI[b.priority] ?? 1)
+      || (a.due || "9999").localeCompare(b.due || "9999")
+      || (a.createdMs || 0) - (b.createdMs || 0))
+    .sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity));
+}
+
+async function moveTask(t, neighbour) {
+  // Swap with the neighbour inside the FULL list of that status, then renumber the whole status
+  const full = sortTasks(tasks.filter(x => (x.status || "Pending") === (t.status || "Pending")));
+  const i = full.findIndex(x => x.id === t.id), j = full.findIndex(x => x.id === neighbour.id);
+  if (i < 0 || j < 0) return;
+  [full[i], full[j]] = [full[j], full[i]];
+  const batch = writeBatch(db);
+  full.forEach((x, k) => { if (x.order !== k * 10) batch.update(doc(db, "tasks", x.id), { order: k * 10 }); });
+  try { await batch.commit(); } catch (err) { alertErr(err); }
+}
+
 function render() {
   const q = $("search").value.trim().toLowerCase();
   const list = $("list");
@@ -184,11 +209,8 @@ function render() {
   for (const s of STATUSES) {
     const all = tasks.filter(t => (t.status || "Pending") === s.key && (typeFilter === "All" || t.type === typeFilter));
     $("n-" + s.id).textContent = all.length;
-    const items = all
-      .filter(t => !q || [t.title, t.type, t.assignee, t.remarks].some(v => (v || "").toLowerCase().includes(q)))
-      .sort((a, b) => (PRI[a.priority] ?? 1) - (PRI[b.priority] ?? 1)
-        || (a.due || "9999").localeCompare(b.due || "9999")
-        || (a.createdMs || 0) - (b.createdMs || 0));
+    const items = sortTasks(all
+      .filter(t => !q || [t.title, t.type, t.assignee, t.remarks].some(v => (v || "").toLowerCase().includes(q))));
 
     const sec = el("section");
     const h = el("h2");
@@ -197,7 +219,7 @@ function render() {
 
     const body = el("div");
     if (!items.length) body.append(el("div", "empty", q ? "No match" : "No tasks"));
-    items.forEach((t, i) => body.append(taskCard(t, s, i)));
+    items.forEach((t, i) => body.append(taskCard(t, s, i, items[i - 1], items[i + 1])));
 
     if (s.key === "Done") {
       const det = el("details");
@@ -212,11 +234,23 @@ function render() {
   }
 }
 
-function taskCard(t, s, i) {
+function taskCard(t, s, i, prev, next) {
   const c = el("div", "task");
   c.style.borderLeftColor = s.color;
   const prefix = s.key === "In Queue" ? `#${i + 1}  ` : "";
-  c.append(el("div", "t", prefix + (t.title || "(untitled)")));
+  const row = el("div", "trow");
+  row.append(el("div", "t", prefix + (t.title || "(untitled)")));
+  if (isAdmin) {
+    const mv = el("div", "move");
+    const up = el("button", "", "▲"); up.title = "Move up";
+    const dn = el("button", "", "▼"); dn.title = "Move down";
+    up.disabled = !prev; dn.disabled = !next;
+    up.onclick = () => prev && moveTask(t, prev);
+    dn.onclick = () => next && moveTask(t, next);
+    mv.append(up, dn);
+    row.append(mv);
+  }
+  c.append(row);
 
   const meta = el("div", "meta");
   if (t.type) meta.append(el("span", "pill type", t.type));
@@ -232,7 +266,7 @@ function taskCard(t, s, i) {
     for (const st of STATUSES) {
       if (st.key === t.status) continue;
       const b = el("button", "btn", "→ " + st.key);
-      b.onclick = () => saveChange(t.id, { status: st.key });
+      b.onclick = () => saveChange(t.id, { status: st.key, order: Date.now() });
       a.append(b);
     }
     const e = el("button", "btn", "✏️ Edit"); e.onclick = () => openForm(t);
@@ -284,8 +318,12 @@ $("form").addEventListener("submit", async (e) => {
   if (!data.title) return;
   $("saveBtn").disabled = true;
   try {
-    if (editingId) await updateDoc(doc(db, "tasks", editingId), data);
-    else await addDoc(tasksCol, { ...data, createdAt: serverTimestamp() });
+    if (editingId) {
+      const old = tasks.find(x => x.id === editingId);
+      if (old && old.status !== data.status) data.order = Date.now();
+      await updateDoc(doc(db, "tasks", editingId), data);
+    }
+    else await addDoc(tasksCol, { ...data, order: Date.now(), createdAt: serverTimestamp() });
     $("dlg").close();
   } catch (err) { alertErr(err); }
   $("saveBtn").disabled = false;
