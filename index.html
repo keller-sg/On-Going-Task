@@ -1,232 +1,375 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Drafting Task List</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>Drafting On-Going-Task</title>
 <style>
-*{box-sizing:border-box}html,body{height:100%;overflow:hidden}
-body{margin:0;background:#F4F7F9;font-family:Segoe UI,Arial,sans-serif;color:#243746;padding-bottom:34px}
-.wrap{height:calc(100vh - 34px);padding:12px 12px 0;display:flex;flex-direction:column;overflow:hidden}
-h1{margin:0;color:#17365D;font-size:28px}.meta{margin-top:6px;color:#526675;font-size:13px;line-height:1.5}
-.top{margin-bottom:12px;display:flex;justify-content:space-between;gap:20px;align-items:flex-start;flex:0 0 auto;flex-wrap:wrap}
-.buttons{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-button{border:0;border-radius:6px;padding:9px 13px;font-weight:700;cursor:pointer;background:#D9E2E8;color:#17365D;font:inherit;font-weight:700}
-button:hover{filter:brightness(.95)}.export{background:#217346;color:#fff}.primary{background:#1F6F8B;color:#fff}.danger{background:#C0392B;color:#fff}
-.small{padding:4px 8px;font-size:12px}.admin-only{display:none}body.is-admin .admin-only{display:inline-block}body.is-admin td.admin-only,body.is-admin th.admin-only{display:table-cell}
-#who{font-size:12px;color:#526675}
-.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.stat{background:#fff;border-radius:6px;padding:5px 10px;font-size:12px;box-shadow:0 1px 3px #0001}.stat b{font-size:15px;color:#17365D}
-.viewport{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative;background:#fff;border-radius:8px 8px 0 0;box-shadow:0 1px 5px #0001}
-table{border-collapse:collapse;min-width:2400px;width:100%;font-size:13px}
-th{position:sticky;top:0;z-index:20;background:#8DB9D8;color:#17365D;text-align:center;font-weight:700;border:1px solid #D9E2E8;border-bottom:4px solid #1F6F8B;padding:10px}
-td{border:1px solid #D9E2E8;padding:9px;vertical-align:top;line-height:1.35}tbody tr:nth-child(even){background:#F7FBFD}
-.badge{display:inline-block;border-radius:999px;padding:4px 9px;font-weight:700;white-space:nowrap}
-.due-today{background:#F8CBAD;color:#9C0006}.overdue{background:#C0392B;color:#fff}.in-progress{background:#DDEBF7;color:#1F4E79}.blocked{background:#E4D4F0;color:#5B2380}
-.completed,.completed-flag{background:#E2EFDA;color:#375623}.unclear{background:#FFF2CC;color:#7F6000}
-.stored{display:block;font-size:11px;color:#7A8A96;margin-top:3px}
-#bottomBar{position:fixed;left:0;right:0;bottom:0;height:34px;overflow-x:auto;overflow-y:hidden;background:#E8EEF2;border-top:1px solid #B7C5CE;z-index:9999}#scrollInner{height:1px}
-.filter{margin-top:6px;max-width:170px;font:inherit;font-size:12px;font-weight:400;padding:3px 4px;border:1px solid #1F6F8B;border-radius:4px;background:#fff;color:#17365D}
-.extra{position:sticky;left:0;width:min(100%,1400px);padding:18px 14px 26px}.extra h2{font-size:17px;color:#17365D;margin:18px 0 8px}.extra .sub{font-size:13px;font-weight:400;color:#526675}
-table.mini{min-width:0;width:100%;font-size:13px}table.mini th{position:static;border-bottom:3px solid #1F6F8B}.empty td{color:#7A8A96;font-style:italic;text-align:center}
-#modal{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:10000}#modal.open{display:flex}
-.card{background:#fff;border-radius:10px;padding:18px;width:min(760px,95vw);max-height:92vh;overflow:auto}
-.card h3{margin:0 0 12px;color:#17365D}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.grid label{display:flex;flex-direction:column;font-size:12px;font-weight:700;color:#526675;gap:4px}
-.grid input,.grid select,.grid textarea{font:inherit;font-size:13px;padding:6px;border:1px solid #B7C5CE;border-radius:5px;font-weight:400;color:#243746}
-.grid .full{grid-column:1/-1}.actions{display:flex;justify-content:space-between;margin-top:14px;gap:8px}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:50px;background:#17365D;color:#fff;padding:10px 16px;border-radius:6px;display:none;z-index:10001;max-width:90vw}
-#loading{padding:30px;text-align:center;color:#7A8A96}
-@media (max-width:700px){.grid{grid-template-columns:1fr}h1{font-size:22px}}
-@media print{#bottomBar,.buttons{display:none!important}html,body{height:auto;overflow:visible}.wrap{height:auto;overflow:visible;display:block}.viewport{overflow:visible}}
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#273449; --text:#e2e8f0; --muted:#94a3b8;
+    --line:#334155; --accent:#38bdf8;
+    --prog:#f59e0b; --queue:#a78bfa; --pend:#f87171; --done:#34d399;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);
+       padding:env(safe-area-inset-top) 0 80px}
+  header{position:sticky;top:0;z-index:5;background:rgba(15,23,42,.95);backdrop-filter:blur(8px);
+         border-bottom:1px solid var(--line);padding:14px 16px 10px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:900px;margin:0 auto}
+  h1{font-size:20px;margin:0}
+  .sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:8px 12px;
+       font-size:14px;cursor:pointer}
+  .btn.primary{background:var(--accent);color:#0f172a;border-color:var(--accent);font-weight:600}
+  .btn.danger{color:#fca5a5;border-color:#7f1d1d}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:900px;margin:12px auto 0}
+  .stat{background:var(--card);border-radius:12px;padding:8px;text-align:center;border-top:3px solid}
+  .stat b{display:block;font-size:22px}
+  .stat span{font-size:11px;color:var(--muted)}
+  main{max-width:900px;margin:0 auto;padding:12px 16px}
+  .search{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);
+          color:var(--text);font-size:15px;margin-bottom:12px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px}
+  .chip{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+  .chip.on{background:var(--accent);color:#0f172a;border-color:var(--accent);font-weight:600}
+  .type{background:#0c4a6e;color:#bae6fd}
+  section{margin-bottom:18px}
+  section h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+  .dot{width:10px;height:10px;border-radius:50%}
+  .count{font-size:12px;color:var(--muted);font-weight:400}
+  .task{background:var(--card);border-radius:12px;padding:12px;margin-bottom:8px;border-left:4px solid var(--line)}
+  .task .t{font-weight:600;font-size:15px;word-break:break-word;flex:1}
+  .trow{display:flex;align-items:flex-start;gap:8px}
+  .move{display:flex;gap:4px;flex-shrink:0}
+  .move button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--card2);
+               color:var(--text);font-size:15px;cursor:pointer;padding:0}
+  .move button:disabled{opacity:.25;cursor:default}
+  .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:12px;color:var(--muted)}
+  .pill{background:var(--card2);border-radius:999px;padding:2px 8px}
+  .pri-High{color:#fca5a5}.pri-Medium{color:#fcd34d}.pri-Low{color:#86efac}
+  .overdue{color:#fca5a5;font-weight:600}
+  .rem{font-size:13px;color:#cbd5e1;margin-top:6px;white-space:pre-wrap;word-break:break-word}
+  .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .actions .btn{padding:5px 9px;font-size:12px}
+  .empty{color:var(--muted);font-size:13px;padding:6px 2px}
+  details summary{cursor:pointer;list-style:none}
+  details summary::-webkit-details-marker{display:none}
+  .fab{position:fixed;right:18px;bottom:22px;width:56px;height:56px;border-radius:50%;font-size:28px;
+       background:var(--accent);color:#0f172a;border:none;box-shadow:0 6px 20px rgba(0,0,0,.4);cursor:pointer;display:none}
+  dialog{border:none;border-radius:16px;background:var(--card);color:var(--text);width:min(520px,94vw);padding:18px}
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+  input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);
+       color:var(--text);font-size:15px;font-family:inherit}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .msg{font-size:13px;color:var(--muted);text-align:center;padding:30px 10px}
+  .err{color:#fca5a5}
 </style>
 </head>
 <body>
-<div class="wrap">
+<header>
   <div class="top">
     <div>
-      <h1 id="title">Drafting Task List</h1>
-      <div class="meta" id="meta">Loading…</div>
-      <div class="stats" id="stats"></div>
+      <h1>📋 Drafting On-Going-Task</h1>
+      <div class="sub" id="updated">Connecting…</div>
     </div>
-    <div class="buttons">
-      <button id="toggleBtn">Hide Completed</button>
-      <button class="export" id="exportBtn">Export to Excel</button>
-      <button class="primary admin-only" id="addBtn">+ Add task</button>
-      <button class="primary admin-only" id="importBtn">Import report</button>
-      <input type="file" id="importFile" accept=".html,.htm,.txt,.json" hidden>
-      <button id="authBtn">Admin sign in</button>
-      <span id="who"></span>
-    </div>
+    <button class="btn" id="authBtn">Admin login</button>
   </div>
-  <div class="viewport" id="tableViewport">
-    <table id="taskTable">
-      <thead><tr>
-        <th>Project Code</th><th>Item</th><th>Department</th><th>PIC</th>
-        <th>Drafter<br><select class="filter" id="drafterFilter" title="Filter by drafter"><option value="">All</option></select></th>
-        <th>PM</th><th>Date In</th><th>Requested Date Out</th><th>Agreed Date Out</th><th>Total Dwg</th>
-        <th>Estimate days to complete (days)</th><th>Start Date</th><th>Completion Date</th>
-        <th>Status<br><select class="filter" id="statusFilter" title="Filter by status"><option value="">All</option></select></th>
-        <th>New / Re-work</th><th>Remark</th><th class="admin-only">Edit</th>
-      </tr></thead>
-      <tbody id="taskBody"><tr><td colspan="17" id="loading">Loading tasks…</td></tr></tbody>
-    </table>
-    <div class="extra">
-      <h2>Miss info <span class="sub">(has the request table, but not in the To-Do list)</span></h2>
-      <table class="mini"><thead><tr><th>Project Code</th><th>Item</th><th>Date In</th><th>Requested Out</th><th>Source email</th><th>Note</th></tr></thead><tbody id="missBody"></tbody></table>
-      <h2>Request task without the table format</h2>
-      <table class="mini"><thead><tr><th>Email subject</th><th>From</th><th>Date received</th><th>Request</th><th>To-Do state</th></tr></thead><tbody id="noTableBody"></tbody></table>
-    </div>
+  <div class="stats">
+    <div class="stat" style="border-color:var(--prog)"><b id="n-prog">0</b><span>In Progress</span></div>
+    <div class="stat" style="border-color:var(--queue)"><b id="n-queue">0</b><span>In Queue</span></div>
+    <div class="stat" style="border-color:var(--pend)"><b id="n-pend">0</b><span>Pending</span></div>
+    <div class="stat" style="border-color:var(--done)"><b id="n-done">0</b><span>Done</span></div>
   </div>
-</div>
-<div id="bottomBar"><div id="scrollInner"></div></div>
+</header>
 
-<div id="modal"><div class="card">
-  <h3 id="formTitle">Task</h3>
-  <form id="taskForm" class="grid">
-    <label>Project Code<input name="project" required></label>
-    <label>Item<input name="item" required></label>
-    <label>Department<input name="department" list="deptList"></label>
-    <label>PIC<input name="pic"></label>
-    <label>Drafter<input name="drafter" list="drafterList"></label>
-    <label>PM<input name="pm"></label>
-    <label>Date In<input type="date" name="dateIn"></label>
-    <label>Requested Date Out<input type="date" name="requestedOut"></label>
-    <label>Agreed Date Out<input type="date" name="agreedOut"></label>
-    <label>Total Dwg<input name="totalDwg"></label>
-    <label>Estimate days to complete<input name="estDays"></label>
-    <label>Start Date<input type="date" name="startDate"></label>
-    <label>Completion Date<input type="date" name="completionDate"></label>
-    <label>Status<select name="status"></select></label>
-    <label>New / Re-work<select name="type"><option>New</option><option>Re-work</option><option>New &amp; Re-work</option><option>Unclear</option></select></label>
-    <label class="full">Remark<textarea name="remark" rows="3"></textarea></label>
+<main>
+  <input class="search" id="search" placeholder="🔍 Search task, person, remarks…">
+  <div class="chips" id="chips"></div>
+  <div id="list"><div class="msg">Loading tasks…</div></div>
+</main>
+
+<button class="fab" id="fab" title="Add task">+</button>
+
+<dialog id="dlg">
+  <form id="form" method="dialog">
+    <h3 id="dlgTitle" style="margin:0 0 4px">Add task</h3>
+    <label>Task *</label>
+    <input id="f-title" required maxlength="200">
+    <label>Type</label>
+    <select id="f-type">
+      <option>Tender</option><option>Shop Drawing</option><option>As-Built</option><option>Draft/Info</option>
+    </select>
+    <div class="row">
+      <div><label>Status</label>
+        <select id="f-status">
+          <option>In Progress</option><option selected>In Queue</option><option>Pending</option><option>Done</option>
+        </select></div>
+      <div><label>Priority</label>
+        <select id="f-priority"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Assigned to</label><input id="f-assignee" maxlength="80"></div>
+      <div><label>Due date</label><input id="f-due" type="date"></div>
+    </div>
+    <label>Remarks</label>
+    <textarea id="f-remarks" rows="3" maxlength="1000"></textarea>
+    <div class="actions" style="justify-content:flex-end;margin-top:16px">
+      <button type="button" class="btn" id="cancelBtn">Cancel</button>
+      <button type="submit" class="btn primary" id="saveBtn">Save</button>
+    </div>
   </form>
-  <datalist id="deptList"><option>Engineering</option><option>Operations</option><option>Design</option></datalist>
-  <datalist id="drafterList"></datalist>
-  <div class="actions">
-    <button class="danger" id="deleteBtn" type="button">Delete</button>
-    <span><button type="button" id="cancelBtn">Cancel</button> <button class="primary" type="button" id="saveBtn">Save</button></span>
-  </div>
-</div></div>
-<div id="toast"></div>
+</dialog>
 
 <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,doc,onSnapshot,setDoc,deleteDoc,getDocs,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, writeBatch }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-/* ====== 1. PASTE YOUR FIREBASE CONFIG HERE (Firebase console > Project settings > Your apps > Web app) ====== */
 const firebaseConfig = {
-  apiKey: "AIzaSyDXW-2XOgKz7VYEnE2Jboxn3eU5Toi_OSg",
-  authDomain: "drafting-task-list.firebaseapp.com",
-  projectId: "drafting-task-list",
-  storageBucket: "drafting-task-list.firebasestorage.app",
-  messagingSenderId: "524346583466",
-  appId: "1:524346583466:web:42d177bda06b223270e3d3"
+  apiKey: "AIzaSyBGJN2DoUUHKVFGW69rU5rbbqcn7H1zXCo",
+  authDomain: "on-going-task.firebaseapp.com",
+  projectId: "on-going-task",
+  storageBucket: "on-going-task.firebasestorage.app",
+  messagingSenderId: "15205442787",
+  appId: "1:15205442787:web:ce4652366732ddaa48d1d6"
 };
-/* ====== 2. The only Google account allowed to edit (must match firestore.rules) ====== */
-const ADMIN_EMAIL = "azlan5075@gmail.com";
-/* =============================================================================================== */
 
-const app=initializeApp(firebaseConfig),db=getFirestore(app),auth=getAuth(app);
-const COLS=["project","item","department","pic","drafter","pm","dateIn","requestedOut","agreedOut","totalDwg","estDays","startDate","completionDate","status","type","remark"];
-const DATE_COLS=["dateIn","requestedOut","agreedOut","startDate","completionDate"];
-const STATUSES=["Due Today","In Progress","Blocked","Completed","Completed (flag)","Unclear"];
-const BADGE={"Overdue":"overdue","Due Today":"due-today","In Progress":"in-progress","Blocked":"blocked","Completed":"completed","Completed (flag)":"completed-flag","Unclear":"unclear"};
-const MON={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11},MN=Object.keys(MON);
-const $=id=>document.getElementById(id);
-const blank=v=>v==null||String(v).trim()===""||String(v).trim().toLowerCase()==="unclear";
-const esc=v=>String(blank(v)?"Unclear":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-const isDone=s=>s==="Completed"||s==="Completed (flag)";
-function dval(v){const m=/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/.exec(String(v||"").trim());if(!m)return -Infinity;const k=m[2][0].toUpperCase()+m[2].slice(1).toLowerCase();return MON[k]===undefined?-Infinity:new Date(+m[3],MON[k],+m[1]).getTime()}
-function toISO(v){const t=dval(v);if(t===-Infinity)return "";const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-function fromISO(v){if(!v)return "Unclear";const[y,m,d]=v.split("-");return d+"-"+MN[+m-1]+"-"+y}
-function todayVal(){const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime()}
-function liveStatus(r){if(isDone(r.status))return r.status;const due=dval(r.agreedOut)>-Infinity?dval(r.agreedOut):dval(r.requestedOut);if(due===-Infinity)return r.status||"Unclear";const t=todayVal();if(due<t)return "Overdue";if(due===t)return "Due Today";return r.status==="Due Today"?"In Progress":(r.status||"Unclear")}
-function docId(r){return (String(r.project||"")+"__"+String(r.item||"")).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,140)||("task-"+Date.now())}
-function toast(msg,ms=3500){const t=$("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",ms)}
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+const tasksCol = collection(db, "tasks");
 
-let TASKS=[],isAdmin=false,hideDone=false,editingId=null;
-
-/* ---------- live data ---------- */
-onSnapshot(doc(db,"meta","report"),s=>{const m=s.data()||{};$("title").textContent="Drafting Task List";
-  $("meta").innerHTML="Latest report period: "+esc(m.periodStart)+" to "+esc(m.periodEnd)+" &nbsp;|&nbsp; Report updated: "+esc(m.updated)+"<br>Last imported: "+esc(m.importedAt&&m.importedAt.toDate?m.importedAt.toDate().toLocaleString("en-GB"):"")},e=>$("meta").textContent="Cannot load: "+e.message);
-onSnapshot(collection(db,"tasks"),s=>{TASKS=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>{$("taskBody").innerHTML='<tr><td colspan="17">Cannot load tasks: '+esc(e.message)+'</td></tr>'});
-onSnapshot(collection(db,"missInfo"),s=>{const r=s.docs.map(d=>d.data());$("missBody").innerHTML=r.length?r.map(x=>row([x.project,x.item,x.dateIn,x.requestedOut,x.source,x.note])).join(""):none(6)});
-onSnapshot(collection(db,"noTable"),s=>{const r=s.docs.map(d=>d.data());$("noTableBody").innerHTML=r.length?r.map(x=>row([x.subject,x.from,x.date,x.request,x.todo])).join(""):none(5)});
-const row=c=>"<tr>"+c.map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>",none=n=>'<tr class="empty"><td colspan="'+n+'">None</td></tr>';
-
-function sortTasks(t){return t.slice().sort((a,b)=>(dval(b.agreedOut)-dval(a.agreedOut))||(dval(b.requestedOut)-dval(a.requestedOut))||String(a.project).localeCompare(String(b.project)))}
-function fillSelect(sel,values){const cur=sel.value;sel.innerHTML='<option value="">All</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");if(values.includes(cur))sel.value=cur}
-function render(){
-  const drafters=[...new Set(TASKS.map(r=>blank(r.drafter)?"Unclear":String(r.drafter)))].sort((a,b)=>a.localeCompare(b));
-  fillSelect($("drafterFilter"),drafters);
-  $("drafterList").innerHTML=drafters.filter(d=>d!=="Unclear").map(d=>'<option value="'+esc(d)+'">').join("");
-  fillSelect($("statusFilter"),["Overdue",...STATUSES]);
-  const df=$("drafterFilter").value,sf=$("statusFilter").value;
-  const rows=sortTasks(TASKS).filter(r=>{const ls=liveStatus(r);return !(hideDone&&isDone(ls))&&(!df||(blank(r.drafter)?"Unclear":String(r.drafter))===df)&&(!sf||ls===sf)});
-  $("taskBody").innerHTML=rows.length?rows.map(r=>{const ls=liveStatus(r);return "<tr>"+COLS.map(k=>k==="status"
-    ?'<td><span class="badge '+(BADGE[ls]||"unclear")+'">'+esc(ls)+"</span>"+(ls!==(r.status||"Unclear")?'<span class="stored">Saved as: '+esc(r.status)+"</span>":"")+"</td>"
-    :"<td>"+esc(r[k])+"</td>").join("")+'<td class="admin-only"><button class="small" data-edit="'+esc(r.id)+'">Edit</button></td></tr>'}).join(""):none(17);
-  const c={open:0,overdue:0,today:0,done:0,nodrafter:0};TASKS.forEach(r=>{const ls=liveStatus(r);if(isDone(ls))c.done++;else{c.open++;if(ls==="Overdue")c.overdue++;if(ls==="Due Today")c.today++;if(blank(r.drafter))c.nodrafter++}});
-  $("stats").innerHTML=[["Open",c.open],["Overdue",c.overdue],["Due today",c.today],["No drafter",c.nodrafter],["Completed",c.done]].map(([k,v])=>'<span class="stat">'+k+" <b>"+v+"</b></span>").join("");
-  sizeBar();
+const STATUSES = [
+  { key: "In Progress", id: "prog",  color: "var(--prog)" },
+  { key: "In Queue",    id: "queue", color: "var(--queue)" },
+  { key: "Pending",     id: "pend",  color: "var(--pend)" },
+  { key: "Done",        id: "done",  color: "var(--done)" }
+];
+const PRI = { High: 0, Medium: 1, Low: 2 };
+const TYPES = ["Tender", "Shop Drawing", "As-Built", "Draft/Info"];
+let typeFilter = "All";
+function renderChips() {
+  const box = $("chips"); box.replaceChildren();
+  for (const t of ["All", ...TYPES]) {
+    const n = t === "All" ? tasks.length : tasks.filter(x => x.type === t).length;
+    const b = el("button", "chip" + (typeFilter === t ? " on" : ""), `${t} (${n})`);
+    b.onclick = () => { typeFilter = t; render(); };
+    box.append(b);
+  }
 }
-$("drafterFilter").onchange=render;$("statusFilter").onchange=render;
-$("toggleBtn").onclick=()=>{hideDone=!hideDone;$("toggleBtn").textContent=hideDone?"Show Completed":"Hide Completed";render()};
 
-/* ---------- auth ---------- */
-onAuthStateChanged(auth,u=>{isAdmin=!!u&&u.email===ADMIN_EMAIL;document.body.classList.toggle("is-admin",isAdmin);
-  $("authBtn").textContent=u?"Sign out":"Admin sign in";$("who").textContent=u?(isAdmin?"Editing as "+u.email:u.email+" (view only)"):"";render()});
-$("authBtn").onclick=async()=>{try{if(auth.currentUser)await signOut(auth);else await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){toast("Sign-in failed: "+e.message)}};
+let tasks = [];
+let isAdmin = false;
+let editingId = null;
 
-/* ---------- add / edit ---------- */
-const form=$("taskForm");form.status.innerHTML=STATUSES.map(s=>"<option>"+s+"</option>").join("");
-function openForm(r){editingId=r?r.id:null;$("formTitle").textContent=r?"Edit task":"Add task";$("deleteBtn").style.visibility=r?"visible":"hidden";
-  COLS.forEach(k=>{const el=form[k],v=r?r[k]:"";if(DATE_COLS.includes(k))el.value=toISO(v);else if(el.tagName==="SELECT")el.value=blank(v)?(k==="status"?"In Progress":"Unclear"):v;else el.value=blank(v)?"":v});
-  $("modal").classList.add("open")}
-$("addBtn").onclick=()=>openForm(null);$("cancelBtn").onclick=()=>$("modal").classList.remove("open");
-$("taskBody").addEventListener("click",e=>{const id=e.target.getAttribute&&e.target.getAttribute("data-edit");if(id)openForm(TASKS.find(t=>t.id===id))});
-$("saveBtn").onclick=async()=>{if(!form.project.value.trim()||!form.item.value.trim())return toast("Project Code and Item are required");
-  const r={};COLS.forEach(k=>{const v=form[k].value.trim();r[k]=DATE_COLS.includes(k)?fromISO(v):(v||"Unclear")});
-  try{await setDoc(doc(db,"tasks",editingId||docId(r)),{...r,updatedAt:serverTimestamp()},{merge:true});$("modal").classList.remove("open");toast("Saved")}catch(e){toast("Save failed: "+e.message)}};
-$("deleteBtn").onclick=async()=>{if(!editingId||!confirm("Delete this task?"))return;try{await deleteDoc(doc(db,"tasks",editingId));$("modal").classList.remove("open");toast("Deleted")}catch(e){toast("Delete failed: "+e.message)}};
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-/* ---------- import a Drafting Task Report (.html from Copilot, or .json) ---------- */
-function parseReport(text){
-  const m=/\/\*DATA_START\*\/([\s\S]*?)\/\*DATA_END\*\//.exec(text);
-  let body=m?m[1]:text;body=body.trim().replace(/^const\s+DATA\s*=\s*/,"").replace(/;\s*$/,"");
-  const d=JSON.parse(body);if(!Array.isArray(d.tasks))throw new Error("No tasks list found in the file");return d}
-$("importBtn").onclick=()=>$("importFile").click();
-$("importFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
-  let d;try{d=parseReport(await f.text())}catch(err){return toast("Could not read this file: "+err.message,6000)}
-  if(!confirm("Import "+d.tasks.length+" tasks from \""+f.name+"\"?\nExisting tasks are updated; tasks not in this report are kept."))return;
-  try{
-    const existing={};(await getDocs(collection(db,"tasks"))).forEach(s=>existing[s.id]=s.data());
-    let added=0,updated=0;const ops=[];
-    d.tasks.forEach(t=>{const id=docId(t),old=existing[id],out={};
-      COLS.forEach(k=>{const nv=t[k];out[k]=(blank(nv)&&old&&!blank(old[k]))?old[k]:(blank(nv)?"Unclear":String(nv))});
-      if(old&&isDone(old.status)&&!isDone(out.status)){out.status=old.status}   // never re-open a task you already closed
-      old?updated++:added++;ops.push(["set",doc(db,"tasks",id),{...out,updatedAt:serverTimestamp(),lastReport:d.periodEnd||""}])});
-    for(const c of ["missInfo","noTable"])(await getDocs(collection(db,c))).forEach(s=>ops.push(["del",s.ref]));
-    (d.missInfo||[]).forEach((x,i)=>ops.push(["set",doc(db,"missInfo","m"+i),x]));
-    (d.noTable||[]).forEach((x,i)=>ops.push(["set",doc(db,"noTable","n"+i),x]));
-    ops.push(["set",doc(db,"meta","report"),{title:d.title||"Drafting Task Report",periodStart:d.periodStart||"",periodEnd:d.periodEnd||"",updated:d.updated||"",importedAt:serverTimestamp(),fileName:f.name}]);
-    for(let i=0;i<ops.length;i+=400){const b=writeBatch(db);ops.slice(i,i+400).forEach(([t,ref,data])=>t==="del"?b.delete(ref):b.set(ref,data,{merge:true}));await b.commit()}
-    toast("Imported: "+added+" new, "+updated+" updated",5000)}catch(err){toast("Import failed: "+err.message,6000)}};
+function fmtDate(s) {
+  if (!s) return "";
+  const d = new Date(s + "T00:00:00");
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+function isOverdue(t) {
+  if (!t.due || t.status === "Done") return false;
+  const today = new Date(); today.setHours(0,0,0,0);
+  return new Date(t.due + "T00:00:00") < today;
+}
 
-/* ---------- export + bottom scrollbar ---------- */
-$("exportBtn").onclick=()=>{const clone=$("taskTable").cloneNode(true);
-  clone.querySelectorAll(".admin-only").forEach(x=>x.remove());clone.querySelectorAll("select").forEach(x=>{const br=x.previousSibling;if(br&&br.nodeName==="BR")br.remove();x.remove()});
-  clone.querySelectorAll(".stored").forEach(x=>x.remove());clone.querySelectorAll(".badge").forEach(b=>b.replaceWith(document.createTextNode(b.textContent)));
-  clone.querySelectorAll("th").forEach(th=>{th.style.background="#8DB9D8";th.style.border="1px solid #000"});clone.querySelectorAll("td").forEach(td=>td.style.border="1px solid #000");
-  const blob=new Blob(['﻿<html><head><meta charset="utf-8"></head><body>'+clone.outerHTML+"</body></html>"],{type:"application/vnd.ms-excel;charset=utf-8;"});
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);const n=new Date();a.download="Drafting_Task_Database_"+String(n.getDate()).padStart(2,"0")+MN[n.getMonth()]+n.getFullYear()+".xls";
-  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-const viewport=$("tableViewport"),bar=$("bottomBar"),inner=$("scrollInner");let lock=false;
-function sizeBar(){const w=$("taskTable").scrollWidth;inner.style.width=w+"px";bar.style.display=w>window.innerWidth?"block":"none"}
-bar.addEventListener("scroll",()=>{if(lock)return;lock=true;viewport.scrollLeft=bar.scrollLeft;lock=false});
-viewport.addEventListener("scroll",()=>{if(lock)return;lock=true;bar.scrollLeft=viewport.scrollLeft;lock=false});
-window.addEventListener("resize",sizeBar);
+// Default order: priority, due date, created. A manual order (set with the arrow buttons) overrides it.
+function sortTasks(arr) {
+  return arr.slice()
+    .sort((a, b) => (PRI[a.priority] ?? 1) - (PRI[b.priority] ?? 1)
+      || (a.due || "9999").localeCompare(b.due || "9999")
+      || (a.createdMs || 0) - (b.createdMs || 0))
+    .sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity));
+}
+
+async function moveTask(t, neighbour) {
+  // Swap with the neighbour inside the FULL list of that status, then renumber the whole status
+  const full = sortTasks(tasks.filter(x => (x.status || "Pending") === (t.status || "Pending")));
+  const i = full.findIndex(x => x.id === t.id), j = full.findIndex(x => x.id === neighbour.id);
+  if (i < 0 || j < 0) return;
+  [full[i], full[j]] = [full[j], full[i]];
+  const batch = writeBatch(db);
+  full.forEach((x, k) => { if (x.order !== k * 10) batch.update(doc(db, "tasks", x.id), { order: k * 10 }); });
+  try { await batch.commit(); } catch (err) { alertErr(err); }
+}
+
+function render() {
+  const q = $("search").value.trim().toLowerCase();
+  const list = $("list");
+  list.replaceChildren();
+  renderChips();
+
+  for (const s of STATUSES) {
+    const all = tasks.filter(t => (t.status || "Pending") === s.key && (typeFilter === "All" || t.type === typeFilter));
+    $("n-" + s.id).textContent = all.length;
+    const items = sortTasks(all
+      .filter(t => !q || [t.title, t.type, t.assignee, t.remarks].some(v => (v || "").toLowerCase().includes(q))));
+
+    const sec = el("section");
+    const h = el("h2");
+    const dot = el("span", "dot"); dot.style.background = s.color;
+    h.append(dot, s.key + " ", el("span", "count", `(${items.length})`));
+
+    const body = el("div");
+    if (!items.length) body.append(el("div", "empty", q ? "No match" : "No tasks"));
+    items.forEach((t, i) => body.append(taskCard(t, s, i, items[i - 1], items[i + 1])));
+
+    if (s.key === "Done") {
+      const det = el("details");
+      const sum = el("summary"); sum.append(h);
+      h.append(el("span", "count", " · tap to show"));
+      det.append(sum, body);
+      sec.append(det);
+    } else {
+      sec.append(h, body);
+    }
+    list.append(sec);
+  }
+}
+
+function taskCard(t, s, i, prev, next) {
+  const c = el("div", "task");
+  c.style.borderLeftColor = s.color;
+  const prefix = s.key === "In Queue" ? `#${i + 1}  ` : "";
+  const row = el("div", "trow");
+  row.append(el("div", "t", prefix + (t.title || "(untitled)")));
+  if (isAdmin) {
+    const mv = el("div", "move");
+    const up = el("button", "", "▲"); up.title = "Move up";
+    const dn = el("button", "", "▼"); dn.title = "Move down";
+    up.disabled = !prev; dn.disabled = !next;
+    up.onclick = () => prev && moveTask(t, prev);
+    dn.onclick = () => next && moveTask(t, next);
+    mv.append(up, dn);
+    row.append(mv);
+  }
+  c.append(row);
+
+  const meta = el("div", "meta");
+  if (t.type) meta.append(el("span", "pill type", t.type));
+  meta.append(el("span", "pill pri-" + (t.priority || "Medium"), "● " + (t.priority || "Medium")));
+  if (t.assignee) meta.append(el("span", "pill", "👤 " + t.assignee));
+  if (t.due) meta.append(el("span", "pill" + (isOverdue(t) ? " overdue" : ""), (isOverdue(t) ? "⚠ Overdue " : "📅 ") + fmtDate(t.due)));
+  if (t.updatedMs) meta.append(el("span", "", "Updated " + new Date(t.updatedMs).toLocaleString("en-GB", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" })));
+  c.append(meta);
+  if (t.remarks) c.append(el("div", "rem", t.remarks));
+
+  if (isAdmin) {
+    const a = el("div", "actions");
+    for (const st of STATUSES) {
+      if (st.key === t.status) continue;
+      const b = el("button", "btn", "→ " + st.key);
+      b.onclick = () => saveChange(t.id, { status: st.key, order: Date.now() });
+      a.append(b);
+    }
+    const e = el("button", "btn", "✏️ Edit"); e.onclick = () => openForm(t);
+    const d = el("button", "btn danger", "🗑 Delete");
+    d.onclick = async () => { if (confirm("Delete this task?")) { try { await deleteDoc(doc(db, "tasks", t.id)); } catch (err) { alertErr(err); } } };
+    a.append(e, d);
+    c.append(a);
+  }
+  return c;
+}
+
+function alertErr(err) {
+  console.error(err);
+  alert(err.code === "permission-denied"
+    ? "Not allowed. Make sure you are signed in with the admin Google account."
+    : "Error: " + (err.message || err));
+}
+
+async function saveChange(id, data) {
+  try { await updateDoc(doc(db, "tasks", id), { ...data, updatedAt: serverTimestamp() }); }
+  catch (err) { alertErr(err); }
+}
+
+function openForm(t) {
+  editingId = t ? t.id : null;
+  $("dlgTitle").textContent = t ? "Edit task" : "Add task";
+  $("f-title").value = t?.title || "";
+  $("f-type").value = t?.type || (typeFilter !== "All" ? typeFilter : "Shop Drawing");
+  $("f-status").value = t?.status || "In Queue";
+  $("f-priority").value = t?.priority || "Medium";
+  $("f-assignee").value = t?.assignee || "";
+  $("f-due").value = t?.due || "";
+  $("f-remarks").value = t?.remarks || "";
+  $("dlg").showModal();
+}
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const data = {
+    title: $("f-title").value.trim(),
+    type: $("f-type").value,
+    status: $("f-status").value,
+    priority: $("f-priority").value,
+    assignee: $("f-assignee").value.trim(),
+    due: $("f-due").value,
+    remarks: $("f-remarks").value.trim(),
+    updatedAt: serverTimestamp()
+  };
+  if (!data.title) return;
+  $("saveBtn").disabled = true;
+  try {
+    if (editingId) {
+      const old = tasks.find(x => x.id === editingId);
+      if (old && old.status !== data.status) data.order = Date.now();
+      await updateDoc(doc(db, "tasks", editingId), data);
+    }
+    else await addDoc(tasksCol, { ...data, order: Date.now(), createdAt: serverTimestamp() });
+    $("dlg").close();
+  } catch (err) { alertErr(err); }
+  $("saveBtn").disabled = false;
+});
+$("cancelBtn").onclick = () => $("dlg").close();
+$("fab").onclick = () => openForm(null);
+$("search").addEventListener("input", render);
+
+// Live data — everyone can read
+const loadTimer = setTimeout(() => {
+  if (!tasks.length) $("updated").textContent = "Still connecting… check your internet";
+}, 10000);
+onSnapshot(tasksCol, (snap) => {
+  clearTimeout(loadTimer);
+  tasks = snap.docs.map(d => {
+    const v = d.data();
+    return { id: d.id, ...v,
+      createdMs: v.createdAt?.toMillis?.() || 0,
+      updatedMs: v.updatedAt?.toMillis?.() || 0 };
+  });
+  $("updated").textContent = "Live · last checked " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  render();
+}, (err) => {
+  clearTimeout(loadTimer);
+  console.error(err);
+  $("list").replaceChildren(el("div", "msg err", "Cannot load tasks: " + (err.code || err.message)));
+  $("updated").textContent = "Offline";
+});
+
+// Admin login
+onAuthStateChanged(auth, (user) => {
+  isAdmin = !!user;
+  $("authBtn").textContent = user ? "Logout" : "Admin login";
+  $("fab").style.display = user ? "block" : "none";
+  render();
+});
+$("authBtn").onclick = async () => {
+  if (auth.currentUser) return signOut(auth);
+  const provider = new GoogleAuthProvider();
+  try { await signInWithPopup(auth, provider); }
+  catch (err) {
+    if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")
+      return signInWithRedirect(auth, provider);
+    if (err.code !== "auth/popup-closed-by-user" && err.code !== "auth/cancelled-popup-request") alertErr(err);
+  }
+};
 </script>
 </body>
 </html>
