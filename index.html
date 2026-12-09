@@ -87,7 +87,7 @@
 </header>
 
 <main>
-  <input class="search" id="search" placeholder="🔍 Search task, person, remarks…">
+  <input class="search" id="search" placeholder="🔍 Search task, person, PM, remarks…">
   <div class="chips" id="chips"></div>
   <div id="list"><div class="msg">Loading tasks…</div></div>
 </main>
@@ -116,8 +116,12 @@
         <select id="f-priority"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
     </div>
     <div class="row">
-      <div><label>Assigned to</label><input id="f-assignee" maxlength="80"></div>
+      <div><label>Assigned to</label><input id="f-assignee" maxlength="80" list="dl-assignee"></div>
+      <div><label>Project Manager</label><input id="f-pm" maxlength="80" list="dl-pm"></div>
+    </div>
+    <div class="row">
       <div><label>Due date</label><input id="f-due" type="date"></div>
+      <div></div>
     </div>
     <label>Remarks</label>
     <textarea id="f-remarks" rows="3" maxlength="1000"></textarea>
@@ -127,6 +131,8 @@
     </div>
   </form>
 </dialog>
+<datalist id="dl-assignee"></datalist>
+<datalist id="dl-pm"></datalist>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -216,7 +222,7 @@ function render() {
     const all = tasks.filter(t => (t.status || "Pending") === s.key && (typeFilter === "All" || t.type === typeFilter));
     $("n-" + s.id).textContent = all.length;
     const items = sortTasks(all
-      .filter(t => !q || [t.title, t.type, t.kind, t.assignee, t.remarks].some(v => (v || "").toLowerCase().includes(q))));
+      .filter(t => !q || [t.title, t.type, t.kind, t.assignee, t.pm, t.remarks].some(v => (v || "").toLowerCase().includes(q))));
 
     const sec = el("section");
     const h = el("h2");
@@ -263,6 +269,7 @@ function taskCard(t, s, i, prev, next) {
   if (t.kind) meta.append(el("span", "pill kind-" + t.kind, t.kind === "Re-Work" ? "↻ Re-Work" : "✦ New"));
   meta.append(el("span", "pill pri-" + (t.priority || "Medium"), "● " + (t.priority || "Medium")));
   if (t.assignee) meta.append(el("span", "pill", "👤 " + t.assignee));
+  if (t.pm) meta.append(el("span", "pill", "PM: " + t.pm));
   if (t.due) meta.append(el("span", "pill" + (isOverdue(t) ? " overdue" : ""), (isOverdue(t) ? "⚠ Overdue " : "📅 ") + fmtDate(t.due)));
   if (t.updatedMs) meta.append(el("span", "", "Updated " + new Date(t.updatedMs).toLocaleString("en-GB", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" })));
   c.append(meta);
@@ -306,6 +313,12 @@ function openForm(t) {
   $("f-status").value = t?.status || "In Queue";
   $("f-priority").value = t?.priority || "Medium";
   $("f-assignee").value = t?.assignee || "";
+  $("f-pm").value = t?.pm || "";
+  // Suggest names already used, so spelling stays consistent
+  for (const [field, listId] of [["assignee", "dl-assignee"], ["pm", "dl-pm"]]) {
+    const names = [...new Set(tasks.map(x => (x[field] || "").trim()).filter(Boolean))].sort();
+    $(listId).replaceChildren(...names.map(n => { const o = document.createElement("option"); o.value = n; return o; }));
+  }
   $("f-due").value = t?.due || "";
   $("f-remarks").value = t?.remarks || "";
   $("dlg").showModal();
@@ -320,6 +333,7 @@ $("form").addEventListener("submit", async (e) => {
     status: $("f-status").value,
     priority: $("f-priority").value,
     assignee: $("f-assignee").value.trim(),
+    pm: $("f-pm").value.trim(),
     due: $("f-due").value,
     remarks: $("f-remarks").value.trim(),
     updatedAt: serverTimestamp()
