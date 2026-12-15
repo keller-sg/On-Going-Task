@@ -87,7 +87,6 @@
 
 <main>
   <input class="search" id="search" placeholder="🔍 Search task, person, PM, remarks…">
-  <div class="chips" id="chips"></div>
   <div id="list"><div class="msg">Loading tasks…</div></div>
 </main>
 
@@ -215,7 +214,6 @@ function render() {
   const q = $("search").value.trim().toLowerCase();
   const list = $("list");
   list.replaceChildren();
-  renderChips();
 
   for (const s of STATUSES) {
     const all = tasks.filter(t => (t.status || "Pending") === s.key && (typeFilter === "All" || t.type === typeFilter));
