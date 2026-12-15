@@ -67,16 +67,60 @@
   .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .msg{font-size:13px;color:var(--muted);text-align:center;padding:30px 10px}
   .err{color:#fca5a5}
+  .hbtns{display:flex;gap:6px;flex-shrink:0}
+  /* Lock screen */
+  .lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+  .lock[hidden]{display:none}
+  .lock-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 22px;width:min(400px,100%);text-align:center}
+  .lock-card h2{margin:6px 0 2px;font-size:20px}
+  .lock-form{display:flex;gap:8px;margin-top:18px}
+  .lock-form input{flex:1;min-width:0}
+  .lock-msg{font-size:13px;color:var(--muted);margin-top:12px;min-height:18px}
+  .lock-msg.err{color:#fca5a5}
+  .adminlink{display:inline-block;margin-top:14px;font-size:12px;color:var(--muted)}
+  body.locked{overflow:hidden}
+  /* Access dialog */
+  .addrow{display:flex;gap:8px}
+  .addrow input{flex:1;min-width:0}
+  .acc-list{max-height:220px;overflow:auto;margin-top:6px;border:1px solid var(--line);border-radius:10px}
+  .acc-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);font-size:14px;word-break:break-all}
+  .acc-item:last-child{border-bottom:none}
+  .acc-item button{background:none;border:none;color:#fca5a5;font-size:16px;cursor:pointer;flex-shrink:0}
+  .paste{margin-top:14px;border:2px dashed var(--line);border-radius:12px;padding:18px 12px;text-align:center;color:var(--muted);
+         font-size:14px;outline:none;cursor:text;min-height:60px}
+  .paste:focus{border-color:var(--accent);color:var(--text)}
+  .filebtn{display:inline-block;margin-top:8px;font-size:13px}
+  .found{margin-top:10px}
+  .found label{display:flex;align-items:center;gap:8px;margin:0;padding:6px 2px;font-size:14px;color:var(--text);word-break:break-all}
+  .found input{width:auto}
+  .tag{font-size:11px;color:var(--done);margin-left:auto;flex-shrink:0}
 </style>
 </head>
-<body>
+<body class="locked">
+<div id="lock" class="lock">
+  <div class="lock-card">
+    <div style="font-size:42px">🔒</div>
+    <h2>Invited people only</h2>
+    <div class="sub">📋 Drafting On-Going-Task</div>
+    <form id="lock-form" class="lock-form">
+      <input id="lock-email" type="email" placeholder="Your email" autocomplete="email" inputmode="email">
+      <button class="btn primary" id="lock-view" type="submit">View</button>
+    </form>
+    <div id="lock-msg" class="lock-msg">Checking access…</div>
+    <a href="#" id="adminLink" class="adminlink">Admin login</a>
+  </div>
+</div>
+
 <header>
   <div class="top">
     <div>
       <h1>📋 Drafting On-Going-Task</h1>
       <div class="sub" id="updated">Connecting…</div>
     </div>
-    <button class="btn" id="authBtn">Admin login</button>
+    <div class="hbtns">
+      <button class="btn" id="accessBtn" style="display:none">👥 Access</button>
+      <button class="btn" id="authBtn">Logout</button>
+    </div>
   </div>
   <div class="stats">
     <div class="stat" style="border-color:var(--prog)"><b id="n-prog">0</b><span>In Progress</span></div>
@@ -129,14 +173,40 @@
     </div>
   </form>
 </dialog>
+<dialog id="accDlg">
+  <h3 style="margin:0 0 2px">👥 Access</h3>
+  <div class="sub">People on this list can view the task list. Only you can edit.</div>
+
+  <label>Add email(s) — separate with commas or spaces</label>
+  <div class="addrow">
+    <input id="acc-input" placeholder="name@keller.com, other@keller.com" autocomplete="off">
+    <button class="btn primary" id="acc-add" type="button">＋ Add</button>
+  </div>
+
+  <div id="paste" class="paste" contenteditable="true" spellcheck="false">📋 Paste here (Ctrl+V)<br><span style="font-size:12px">a screenshot of the email's To / Cc, or copied text</span></div>
+  <label class="btn filebtn">🖼 Or choose an image file<input id="acc-file" type="file" accept="image/*" hidden></label>
+  <div id="acc-status" class="lock-msg"></div>
+  <div id="acc-found" class="found"></div>
+  <div class="actions" id="acc-found-actions" style="display:none">
+    <button class="btn primary" id="acc-add-ticked" type="button">＋ Add ticked</button>
+    <button class="btn" id="acc-clear" type="button">Clear</button>
+  </div>
+
+  <label>Allowed emails (<span id="acc-count">0</span>)</label>
+  <div id="acc-list" class="acc-list"><div class="empty" style="padding:10px">Loading…</div></div>
+
+  <div class="actions" style="justify-content:flex-end;margin-top:14px">
+    <button class="btn" id="acc-close" type="button">Close</button>
+  </div>
+</dialog>
 <datalist id="dl-assignee"></datalist>
 <datalist id="dl-pm"></datalist>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, writeBatch }
+import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, writeBatch, setDoc, getDoc }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged }
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged, signInAnonymously }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig = {
@@ -152,6 +222,11 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 const tasksCol = collection(db, "tasks");
+const allowedCol = collection(db, "allowed");
+const ADMIN_EMAIL = "azlan5075@gmail.com";
+const LS_EMAIL = "ogt-viewer-email";
+const lsGet = k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 
 const STATUSES = [
   { key: "In Progress", id: "prog",  color: "var(--prog)" },
@@ -292,7 +367,7 @@ function taskCard(t, s, i, prev, next) {
 function alertErr(err) {
   console.error(err);
   alert(err.code === "permission-denied"
-    ? "Not allowed. Make sure you are signed in with the admin Google account."
+    ? "Not allowed. Only the admin account (" + ADMIN_EMAIL + ") can do this."
     : "Error: " + (err.message || err));
 }
 
@@ -352,44 +427,348 @@ $("cancelBtn").onclick = () => $("dlg").close();
 $("fab").onclick = () => openForm(null);
 $("search").addEventListener("input", render);
 
-// Live data — everyone can read
-const loadTimer = setTimeout(() => {
-  if (!tasks.length) $("updated").textContent = "Still connecting… check your internet";
-}, 10000);
-onSnapshot(tasksCol, (snap) => {
+// ================= ACCESS CONTROL =================
+// Data is only loaded after access is confirmed (admin, or an invited email).
+let unsubTasks = null;
+let unsubAllowed = null;
+let allowedSet = new Set();
+let viewing = false;      // true while the View button is working
+let loadTimer = null;
+
+function setLockMsg(text, isErr) {
+  $("lock-msg").textContent = text || "";
+  $("lock-msg").className = "lock-msg" + (isErr ? " err" : "");
+}
+
+function stopTasks() {
+  if (unsubTasks) { unsubTasks(); unsubTasks = null; }
   clearTimeout(loadTimer);
-  tasks = snap.docs.map(d => {
-    const v = d.data();
-    return { id: d.id, ...v,
-      createdMs: v.createdAt?.toMillis?.() || 0,
-      updatedMs: v.updatedAt?.toMillis?.() || 0 };
-  });
-  $("updated").textContent = "Live · last checked " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+}
+
+function showLock(message, isErr) {
+  stopTasks();
+  tasks = [];
+  $("list").replaceChildren(el("div", "msg", "Loading tasks…"));
+  STATUSES.forEach(s => { const c = $("n-" + s.id); if (c) c.textContent = "0"; });
+  document.body.classList.add("locked");
+  $("lock").hidden = false;
+  if (!$("lock-email").value) $("lock-email").value = lsGet(LS_EMAIL);
+  setLockMsg(message || "", isErr);
+  $("lock-view").disabled = false;
+}
+
+function unlock() {
+  $("lock").hidden = true;
+  document.body.classList.remove("locked");
+  updateHeader();
+  startTasks();
+}
+
+function updateHeader() {
+  $("accessBtn").style.display = isAdmin ? "" : "none";
+  $("fab").style.display = isAdmin ? "block" : "none";
   render();
-}, (err) => {
-  clearTimeout(loadTimer);
-  console.error(err);
-  $("list").replaceChildren(el("div", "msg err", "Cannot load tasks: " + (err.code || err.message)));
-  $("updated").textContent = "Offline";
+}
+
+function startTasks() {
+  if (unsubTasks) return;
+  $("updated").textContent = "Connecting…";
+  loadTimer = setTimeout(() => {
+    if (!tasks.length) $("updated").textContent = "Still connecting… check your internet";
+  }, 10000);
+  unsubTasks = onSnapshot(tasksCol, (snap) => {
+    clearTimeout(loadTimer);
+    tasks = snap.docs.map(d => {
+      const v = d.data();
+      return { id: d.id, ...v,
+        createdMs: v.createdAt?.toMillis?.() || 0,
+        updatedMs: v.updatedAt?.toMillis?.() || 0 };
+    });
+    $("updated").textContent = "Live · last checked " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    render();
+  }, (err) => {
+    console.error(err);
+    unsubTasks = null;
+    clearTimeout(loadTimer);
+    if (err.code === "permission-denied") {
+      showLock("Your access is not active. Please ask Azlan to add your email.", true);
+    } else {
+      $("list").replaceChildren(el("div", "msg err", "Cannot load tasks: " + (err.code || err.message)));
+      $("updated").textContent = "Offline";
+    }
+  });
+}
+
+// ---- Viewer: email + View ----
+$("lock-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = $("lock-email").value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setLockMsg("Please enter a valid email.", true); return; }
+  viewing = true;
+  $("lock-view").disabled = true;
+  setLockMsg("Checking…");
+  try {
+    let user = auth.currentUser;
+    if (!user || !user.isAnonymous) {
+      if (user) await signOut(auth);
+      user = (await signInAnonymously(auth)).user;
+    }
+    await setDoc(doc(db, "sessions", user.uid), { email, at: serverTimestamp() });
+    lsSet(LS_EMAIL, email);
+    isAdmin = false;
+    setLockMsg("");
+    unlock();
+  } catch (err) {
+    console.error(err);
+    if (err.code === "permission-denied")
+      setLockMsg("This email is not on the access list. Please ask Azlan to add you.", true);
+    else if (err.code === "auth/operation-not-allowed" || err.code === "auth/admin-restricted-operation")
+      setLockMsg("Viewer sign-in is not switched on yet. Please tell Azlan.", true);
+    else
+      setLockMsg("Error: " + (err.code || err.message), true);
+  } finally {
+    viewing = false;
+    $("lock-view").disabled = false;
+  }
 });
 
-// Admin login
-onAuthStateChanged(auth, (user) => {
-  isAdmin = !!user;
-  $("authBtn").textContent = user ? "Logout" : "Admin login";
-  $("fab").style.display = user ? "block" : "none";
-  render();
-});
-$("authBtn").onclick = async () => {
-  if (auth.currentUser) return signOut(auth);
+// ---- Admin: Google sign-in ----
+$("adminLink").onclick = async (e) => {
+  e.preventDefault();
   const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
   try { await signInWithPopup(auth, provider); }
   catch (err) {
     if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")
       return signInWithRedirect(auth, provider);
-    if (err.code !== "auth/popup-closed-by-user" && err.code !== "auth/cancelled-popup-request") alertErr(err);
+    if (err.code !== "auth/popup-closed-by-user" && err.code !== "auth/cancelled-popup-request")
+      setLockMsg("Login error: " + (err.code || err.message), true);
   }
 };
+
+// ---- Logout ----
+$("authBtn").onclick = async () => {
+  try { await signOut(auth); } catch {}
+  location.reload();
+};
+
+// ---- Decide what to show whenever the sign-in state changes ----
+onAuthStateChanged(auth, async (user) => {
+  if (viewing) return;                       // the View button handles this itself
+  if (!user) {
+    isAdmin = false; stopAllowed();
+    showLock("");
+    return;
+  }
+  if (user.isAnonymous) {
+    isAdmin = false; stopAllowed();
+    try {
+      const snap = await getDoc(doc(db, "sessions", user.uid));
+      if (snap.exists() && snap.data().email) { unlock(); return; }
+    } catch (err) { console.error(err); }
+    showLock("");
+    return;
+  }
+  // Google account
+  if ((user.email || "").toLowerCase() === ADMIN_EMAIL) {
+    isAdmin = true;
+    unlock();
+    startAllowed();
+  } else {
+    isAdmin = false;
+    alert(user.email + " is not the admin account. Signing out.");
+    await signOut(auth);                     // this triggers the lock screen again
+  }
+});
+
+// ================= ACCESS MANAGER (admin only) =================
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function startAllowed() {
+  if (unsubAllowed) return;
+  unsubAllowed = onSnapshot(allowedCol, (snap) => {
+    allowedSet = new Set(snap.docs.map(d => d.id));
+    renderAllowed();
+  }, (err) => {
+    console.error(err);
+    unsubAllowed = null;
+    $("acc-list").replaceChildren(el("div", "empty err", "Cannot load list: " + (err.code || err.message)));
+  });
+}
+function stopAllowed() {
+  if (unsubAllowed) { unsubAllowed(); unsubAllowed = null; }
+  allowedSet = new Set();
+}
+
+function renderAllowed() {
+  const box = $("acc-list");
+  const emails = [...allowedSet].sort();
+  $("acc-count").textContent = emails.length;
+  box.replaceChildren();
+  if (!emails.length) box.append(el("div", "empty", "No one yet. Add emails above."));
+  for (const em of emails) {
+    const row = el("div", "acc-item");
+    row.append(el("span", "", em));
+    const x = el("button", "", "✖"); x.title = "Remove";
+    x.onclick = async () => {
+      if (!confirm("Remove " + em + "?")) return;
+      try { await deleteDoc(doc(db, "allowed", em)); } catch (err) { alertErr(err); }
+    };
+    row.append(x);
+    box.append(row);
+  }
+  // refresh "already has access" marks in the found list
+  if (foundEmails.length) renderFound();
+}
+
+async function addEmails(list) {
+  const clean = [...new Set(list.map(e => e.trim().toLowerCase()).filter(e => EMAIL_RE.test(e)))];
+  const fresh = clean.filter(e => !allowedSet.has(e));
+  if (!fresh.length) { setAccStatus(clean.length ? "Already on the list." : "No valid email found.", !clean.length); return 0; }
+  const batch = writeBatch(db);
+  fresh.forEach(e => batch.set(doc(db, "allowed", e), { email: e, addedAt: serverTimestamp() }));
+  try {
+    await batch.commit();
+    setAccStatus("Added " + fresh.length + " email" + (fresh.length > 1 ? "s" : "") + ".");
+    return fresh.length;
+  } catch (err) { alertErr(err); return 0; }
+}
+
+function setAccStatus(text, isErr) {
+  $("acc-status").textContent = text || "";
+  $("acc-status").className = "lock-msg" + (isErr ? " err" : "");
+}
+
+$("accessBtn").onclick = () => { startAllowed(); setAccStatus(""); $("accDlg").showModal(); };
+$("acc-close").onclick = () => $("accDlg").close();
+$("acc-add").onclick = async () => {
+  const parts = $("acc-input").value.split(/[\s,;]+/).filter(Boolean);
+  const bad = parts.filter(p => !EMAIL_RE.test(p));
+  if (await addEmails(parts) || !bad.length) $("acc-input").value = bad.join(", ");
+  if (bad.length) setAccStatus("Not valid: " + bad.join(", "), true);
+};
+$("acc-input").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("acc-add").click(); } });
+
+// ---- Pick @keller.com addresses out of text (fixes common OCR slips) ----
+function extractKellerEmails(text) {
+  const t = (text || "").toLowerCase()
+    .replace(/[“”"'<>()\[\]{}]/g, " ")
+    .replace(/\s*@\s*/g, "@");
+  const re = /([a-z0-9][a-z0-9._%+\-]*)@k[e3c][l1i|!]{2}[e3c]r\s?[.,·]\s?c[o0](?:m|rn|n)(?![a-z0-9])/g;
+  const out = new Set();
+  for (const m of t.matchAll(re)) {
+    const after = t.slice(m.index + m[0].length, m.index + m[0].length + 2);
+    if (/^\.[a-z]/.test(after)) continue;          // e.g. keller.com.sg – not wanted
+    const local = m[1].replace(/^[._%+\-]+|[._%+\-]+$/g, "");
+    if (local) out.add(local + "@keller.com");
+  }
+  return [...out];
+}
+
+// ---- Found list (ticked checklist) ----
+let foundEmails = [];
+function renderFound() {
+  const box = $("acc-found");
+  box.replaceChildren();
+  $("acc-found-actions").style.display = foundEmails.length ? "flex" : "none";
+  for (const em of foundEmails) {
+    const lab = el("label");
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.value = em;
+    const has = allowedSet.has(em);
+    cb.checked = !has; cb.disabled = has;
+    lab.append(cb, el("span", "", em));
+    if (has) lab.append(el("span", "tag", "already has access"));
+    box.append(lab);
+  }
+}
+function showFound(list, source) {
+  foundEmails = list;
+  if (!list.length) setAccStatus("No @keller.com address found in the " + source + ".", true);
+  else setAccStatus("Found " + list.length + " @keller.com address" + (list.length > 1 ? "es" : "") + ". Untick any you don't want.");
+  renderFound();
+}
+$("acc-add-ticked").onclick = async () => {
+  const ticked = [...$("acc-found").querySelectorAll("input:checked")].map(c => c.value);
+  if (!ticked.length) { setAccStatus("Nothing ticked.", true); return; }
+  await addEmails(ticked);
+  renderFound();
+};
+$("acc-clear").onclick = () => { foundEmails = []; renderFound(); setAccStatus(""); };
+
+// ---- OCR with Tesseract.js (loaded only when first needed) ----
+let tessLoading = null;
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve();
+  if (!tessLoading) tessLoading = new Promise((resolve, reject) => {
+    const sc = document.createElement("script");
+    sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+    sc.onload = resolve;
+    sc.onerror = () => { tessLoading = null; reject(new Error("Could not load the text reader. Check your internet.")); };
+    document.head.append(sc);
+  });
+  return tessLoading;
+}
+
+// Enlarge 3x, greyscale, invert if the background is dark
+async function prepImage(blob) {
+  const bmp = await createImageBitmap(blob);
+  let scale = 3;
+  const maxPixels = 24e6;                             // keep phones from running out of memory
+  if (bmp.width * bmp.height * scale * scale > maxPixels) scale = Math.sqrt(maxPixels / (bmp.width * bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  g.drawImage(bmp, 0, 0, c.width, c.height);
+  const img = g.getImageData(0, 0, c.width, c.height);
+  const p = img.data;
+  let sum = 0;
+  for (let i = 0; i < p.length; i += 4) {
+    const y = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
+    p[i] = p[i + 1] = p[i + 2] = y; sum += y;
+  }
+  if (sum / (p.length / 4) < 128) for (let i = 0; i < p.length; i += 4) { p[i] = 255 - p[i]; p[i + 1] = 255 - p[i + 1]; p[i + 2] = 255 - p[i + 2]; }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
+async function readImage(blob) {
+  try {
+    setAccStatus("Loading text reader…");
+    await loadTesseract();
+    setAccStatus("Reading image… (can take 10–30 seconds)");
+    const canvas = await prepImage(blob);
+    const { data } = await window.Tesseract.recognize(canvas, "eng", {
+      logger: m => { if (m.status === "recognizing text") setAccStatus("Reading image… " + Math.round(m.progress * 100) + "%"); }
+    });
+    showFound(extractKellerEmails(data.text), "image");
+  } catch (err) {
+    console.error(err);
+    setAccStatus("Could not read the image: " + (err.message || err), true);
+  }
+}
+
+const pasteBox = $("paste");
+const pasteHint = pasteBox.innerHTML;
+pasteBox.addEventListener("beforeinput", e => { if (e.inputType !== "insertFromPaste") e.preventDefault(); });
+pasteBox.addEventListener("paste", (e) => {
+  e.preventDefault();
+  const items = [...(e.clipboardData?.items || [])];
+  const imgItem = items.find(it => it.kind === "file" && it.type.startsWith("image/"));
+  if (imgItem) { readImage(imgItem.getAsFile()); }
+  else {
+    const text = e.clipboardData?.getData("text/plain") || "";
+    showFound(extractKellerEmails(text), "pasted text");
+  }
+  pasteBox.innerHTML = pasteHint;
+  pasteBox.blur();
+});
+$("acc-file").addEventListener("change", (e) => {
+  const f = e.target.files?.[0];
+  if (f) readImage(f);
+  e.target.value = "";
+});
 </script>
 </body>
 </html>
