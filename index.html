@@ -80,6 +80,14 @@
   .ftbl a{color:var(--accent);font-weight:600;text-decoration:none}
   .ftbl .job{font-weight:600}
   .ftbl .ops{white-space:nowrap;text-align:right}
+  .ph-Tender{background:#4c1d95;color:#ddd6fe}
+  .ph-Operation{background:#064e3b;color:#a7f3d0}
+  .ftools{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .pv{overflow:auto;max-height:260px;border:1px solid var(--line);border-radius:10px;margin-top:10px}
+  .pv table{border-collapse:collapse;font-size:12px;min-width:100%}
+  .pv th,.pv td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+  .pv th select{width:auto;padding:4px 6px;font-size:12px}
+  .pv td.lnk{color:var(--accent)}
   .ftbl .ops button,.copybtn{background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:3px 7px;font-size:12px;cursor:pointer;margin-left:4px}
   /* Lock screen */
   .lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
@@ -152,10 +160,13 @@
   <input class="search" id="search" placeholder="🔍 Search task, person, PM, remarks…">
   <div id="list"><div class="msg">Loading tasks…</div></div>
   <div id="folderView" hidden>
+    <div class="ftools" id="ftools" style="display:none">
+      <button class="btn" id="pasteXlBtn" type="button">📋 Paste from Excel</button>
+    </div>
     <div class="tblwrap">
       <table class="ftbl">
-        <thead><tr><th>Job Number</th><th>Keller Code</th><th>Project Manager</th><th id="fopsHead"></th></tr></thead>
-        <tbody id="fbody"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
+        <thead><tr><th>Job Number</th><th>Keller Code</th><th>Project Manager</th><th>Tender / Operation</th><th id="fopsHead"></th></tr></thead>
+        <tbody id="fbody"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
       </table>
     </div>
   </div>
@@ -209,6 +220,8 @@
       <div><label>Keller Code</label><input id="ff-code" maxlength="60"></div>
       <div><label>Project Manager</label><input id="ff-pm" maxlength="80" list="dl-pm"></div>
     </div>
+    <label>Tender / Operation</label>
+    <select id="ff-phase"><option>Operation</option><option>Tender</option></select>
     <label>Folder link (optional)</label>
     <input id="ff-link" maxlength="500" placeholder="https://… (SharePoint / OneDrive) or \\server\folder">
     <div class="actions" style="justify-content:flex-end;margin-top:16px">
@@ -216,6 +229,26 @@
       <button type="submit" class="btn primary" id="fSave">Save</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="xlDlg" style="width:min(820px,96vw)">
+  <h3 style="margin:0 0 2px">📋 Paste projects from Excel</h3>
+  <div class="sub">In Excel, select the rows (with the header row if you like) → Ctrl+C → click the box below → Ctrl+V.</div>
+  <div id="xlPaste" class="paste" contenteditable="true" spellcheck="false">📋 Paste here (Ctrl+V)</div>
+  <div id="xlStatus" class="lock-msg"></div>
+  <div id="xlPreview"></div>
+  <div id="xlOpts" style="display:none">
+    <div class="row">
+      <div><label>Tender / Operation for rows that don't say</label>
+        <select id="xlPhase"><option>Operation</option><option>Tender</option><option value="">(leave empty)</option></select></div>
+      <div><label>If the Job Number already exists</label>
+        <select id="xlDup"><option value="update">Update it</option><option value="skip">Skip it</option></select></div>
+    </div>
+  </div>
+  <div class="actions" style="justify-content:flex-end;margin-top:14px">
+    <button class="btn" id="xlCancel" type="button">Close</button>
+    <button class="btn primary" id="xlImport" type="button" style="display:none">Import</button>
+  </div>
 </dialog>
 
 <dialog id="accDlg">
@@ -844,7 +877,7 @@ function stopFolders() {
 
 function rowMsg(text, isErr) {
   const tr = el("tr"); const td = el("td", "empty" + (isErr ? " err" : ""), text);
-  td.colSpan = 4; tr.append(td); return tr;
+  td.colSpan = 5; tr.append(td); return tr;
 }
 
 function copyText(text, btn) {
@@ -856,10 +889,10 @@ function copyText(text, btn) {
 function renderFolders() {
   const body = $("fbody");
   if (!body) return;
-  $("fopsHead").textContent = isAdmin ? "" : "";
+  $("ftools").style.display = isAdmin ? "flex" : "none";
   const q = $("search").value.trim().toLowerCase();
   const rows = folders
-    .filter(f => !q || [f.job, f.code, f.pm, f.link].some(v => (v || "").toLowerCase().includes(q)))
+    .filter(f => !q || [f.job, f.code, f.pm, f.phase, f.link].some(v => (v || "").toLowerCase().includes(q)))
     .sort((a, b) => (a.job || "").localeCompare(b.job || "", undefined, { numeric: true, sensitivity: "base" }));
   body.replaceChildren();
   if (!rows.length) { body.append(rowMsg(q ? "No match" : (isAdmin ? "No folders yet. Tap + to add one." : "No folders yet."))); return; }
@@ -881,7 +914,9 @@ function renderFolders() {
         tdJob.append(cb);
       }
     }
-    tr.append(tdJob, el("td", "", f.code || ""), el("td", "", f.pm || ""));
+    const tdPh = el("td");
+    if (f.phase) tdPh.append(el("span", "pill ph-" + f.phase, f.phase));
+    tr.append(tdJob, el("td", "", f.code || ""), el("td", "", f.pm || ""), tdPh);
 
     const ops = el("td", "ops");
     if (isAdmin) {
@@ -910,6 +945,7 @@ function openFolderForm(f) {
   $("ff-code").value = f?.code || "";
   $("ff-pm").value = f?.pm || "";
   $("ff-link").value = f?.link || "";
+  $("ff-phase").value = f?.phase || "Operation";
   fillPmSuggestions();
   $("fDlg").showModal();
 }
@@ -921,6 +957,7 @@ $("fForm").addEventListener("submit", async (e) => {
     code: $("ff-code").value.trim(),
     pm: $("ff-pm").value.trim(),
     link: $("ff-link").value.trim(),
+    phase: $("ff-phase").value,
     updatedAt: serverTimestamp()
   };
   if (!data.job) return;
@@ -946,6 +983,182 @@ function setView(v) {
   render(); renderFolders();
 }
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => setView(b.dataset.view));
+
+// ================= PASTE PROJECTS FROM EXCEL =================
+const FIELDS = [
+  ["", "— ignore —"], ["job", "Job Number"], ["code", "Keller Code"], ["pm", "Project Manager"],
+  ["phase", "Tender / Operation"], ["link", "Folder link"]
+];
+let xlRows = [];      // [[{text, href}]]
+let xlMap = [];       // field per column
+let xlHasHeader = false;
+
+const cleanCell = t => (t || "").replace(/ /g, " ").replace(/\s+/g, " ").trim();
+
+function parseHtmlTable(html) {
+  const docx = new DOMParser().parseFromString(html, "text/html");
+  const trs = [...docx.querySelectorAll("tr")];
+  return trs.map(tr => [...tr.querySelectorAll("td,th")].map(td => {
+    const a = td.querySelector("a[href]");
+    return { text: cleanCell(td.textContent), href: a ? a.getAttribute("href").trim() : "" };
+  })).filter(r => r.some(c => c.text || c.href));
+}
+function parsePlain(text) {
+  return text.replace(/\r/g, "").split("\n")
+    .map(line => line.split("\t").map(t => ({ text: cleanCell(t), href: "" })))
+    .filter(r => r.some(c => c.text));
+}
+
+function guessField(header, colCells) {
+  const h = (header || "").toLowerCase();
+  if (/job/.test(h)) return "job";
+  if (/keller|code/.test(h)) return "code";
+  if (/\bpm\b|manager/.test(h)) return "pm";
+  if (/tender|operation/.test(h)) return "phase";
+  if (/link|folder/.test(h)) return "link";
+  const vals = colCells.map(c => c.text).filter(Boolean);
+  if (!vals.length) return "";
+  const share = re => vals.filter(v => re.test(v)).length / vals.length;
+  if (share(/^[a-z]{2,6}\d{3,6}$/i) > 0.6) return "code";
+  if (share(/^(tender|operation)s?$/i) > 0.6) return "phase";
+  if (share(/^[^,]{2,},\s*\S/) > 0.6) return "pm";
+  return "";
+}
+
+function analyse(rows) {
+  const width = Math.max(...rows.map(r => r.length));
+  rows.forEach(r => { while (r.length < width) r.push({ text: "", href: "" }); });
+  const first = rows[0].map(c => c.text.toLowerCase());
+  xlHasHeader = first.filter(t => /job|keller|code|\bpm\b|manager|tender|operation|folder|link/.test(t)).length >= 2;
+  const body = xlHasHeader ? rows.slice(1) : rows;
+  xlMap = [];
+  for (let c = 0; c < width; c++) {
+    const col = body.map(r => r[c]);
+    let f = guessField(xlHasHeader ? rows[0][c].text : "", col);
+    // first column that holds hyperlinks becomes the Folder link
+    if (!f && !xlMap.includes("link") && col.filter(x => x.href).length > body.length * 0.3) f = "link";
+    if (f && f !== "" && xlMap.includes(f)) f = "";   // each field only once
+    xlMap.push(f);
+  }
+  if (!xlMap.includes("job")) { const i = xlMap.findIndex(f => !f); if (i >= 0) xlMap[i] = "job"; }
+  xlRows = body;
+}
+
+function renderPreview() {
+  const box = $("xlPreview");
+  box.replaceChildren();
+  if (!xlRows.length) { $("xlOpts").style.display = "none"; $("xlImport").style.display = "none"; return; }
+  const wrap = el("div", "pv");
+  const tbl = el("table");
+  const thead = el("tr");
+  xlMap.forEach((f, c) => {
+    const th = el("th");
+    const sel = document.createElement("select");
+    FIELDS.forEach(([v, label]) => { const o = document.createElement("option"); o.value = v; o.textContent = label; sel.append(o); });
+    sel.value = f;
+    sel.onchange = () => { xlMap[c] = sel.value; updateXlStatus(); };
+    th.append(sel);
+    thead.append(th);
+  });
+  tbl.append(thead);
+  xlRows.slice(0, 8).forEach(r => {
+    const tr = el("tr");
+    r.forEach(cell => tr.append(el("td", cell.href ? "lnk" : "", cell.href ? (cell.text || "link") + " ↗" : cell.text)));
+    tbl.append(tr);
+  });
+  wrap.append(tbl);
+  box.append(wrap);
+  if (xlRows.length > 8) box.append(el("div", "sub", "…and " + (xlRows.length - 8) + " more rows"));
+  $("xlOpts").style.display = "";
+  $("xlImport").style.display = "";
+  updateXlStatus();
+}
+
+function buildRecords() {
+  const out = [];
+  for (const r of xlRows) {
+    const rec = {};
+    xlMap.forEach((f, c) => {
+      if (!f) return;
+      const cell = r[c];
+      if (f === "link") {
+        const v = cell.href || (/^(https?:\/\/|\\\\)/i.test(cell.text) ? cell.text : "");
+        if (v) rec.link = v;
+      } else if (f === "phase") {
+        if (/tender/i.test(cell.text)) rec.phase = "Tender";
+        else if (/oper/i.test(cell.text)) rec.phase = "Operation";
+      } else if (cell.text) rec[f] = cell.text;
+    });
+    if (rec.job) out.push(rec);
+  }
+  return out;
+}
+
+function updateXlStatus() {
+  const recs = buildRecords();
+  const existing = new Set(folders.map(f => (f.job || "").trim().toLowerCase()));
+  const dup = recs.filter(r => existing.has(r.job.toLowerCase())).length;
+  let msg = recs.length + " project" + (recs.length === 1 ? "" : "s") + " ready" + (dup ? " (" + dup + " already in the list)" : "") + ". Check the column names at the top of the preview.";
+  if (!xlMap.includes("job")) msg = "Choose which column is the Job Number.";
+  else if (xlMap.includes("link") && !recs.some(r => r.link)) msg += " ⚠ No links found — copy straight from Excel so the hyperlinks come along.";
+  $("xlStatus").textContent = msg;
+  $("xlStatus").className = "lock-msg" + (!xlMap.includes("job") ? " err" : "");
+  $("xlImport").textContent = "Import " + recs.length;
+  $("xlImport").disabled = !recs.length;
+}
+
+const xlBox = $("xlPaste");
+xlBox.addEventListener("beforeinput", e => { if (e.inputType !== "insertFromPaste") e.preventDefault(); });
+xlBox.addEventListener("paste", (e) => {
+  e.preventDefault();
+  const html = e.clipboardData?.getData("text/html") || "";
+  const text = e.clipboardData?.getData("text/plain") || "";
+  let rows = html.includes("<tr") ? parseHtmlTable(html) : [];
+  if (!rows.length) rows = parsePlain(text);
+  xlBox.textContent = "📋 Paste here (Ctrl+V)";
+  xlBox.blur();
+  if (!rows.length) { $("xlStatus").textContent = "Nothing to read. Copy the cells in Excel and paste again."; $("xlStatus").className = "lock-msg err"; xlRows = []; renderPreview(); return; }
+  analyse(rows);
+  renderPreview();
+});
+
+$("pasteXlBtn").onclick = () => {
+  xlRows = []; xlMap = [];
+  $("xlStatus").textContent = ""; renderPreview();
+  $("xlDlg").showModal();
+};
+$("xlCancel").onclick = () => $("xlDlg").close();
+$("xlImport").onclick = async () => {
+  const recs = buildRecords();
+  if (!recs.length) return;
+  const defPhase = $("xlPhase").value;
+  const dupMode = $("xlDup").value;
+  const byJob = new Map(folders.map(f => [(f.job || "").trim().toLowerCase(), f]));
+  let added = 0, updated = 0, skipped = 0;
+  $("xlImport").disabled = true;
+  try {
+    for (let i = 0; i < recs.length; i += 400) {            // Firestore batch limit is 500
+      const batch = writeBatch(db);
+      for (const r of recs.slice(i, i + 400)) {
+        const ex = byJob.get(r.job.toLowerCase());
+        if (ex) {
+          if (dupMode === "skip") { skipped++; continue; }
+          batch.update(doc(db, "folders", ex.id), { ...r, updatedAt: serverTimestamp() });
+          updated++;
+        } else {
+          const data = { code: "", pm: "", link: "", phase: defPhase, ...r, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+          batch.set(doc(foldersCol), data);
+          added++;
+        }
+      }
+      await batch.commit();
+    }
+    $("xlStatus").textContent = `Done: ${added} added, ${updated} updated${skipped ? ", " + skipped + " skipped" : ""}.`;
+    $("xlStatus").className = "lock-msg";
+    xlRows = []; renderPreview();
+  } catch (err) { alertErr(err); }
+  $("xlImport").disabled = false;
+};
 setView(view);
 </script>
 </body>
