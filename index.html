@@ -23,7 +23,7 @@
        font-size:14px;cursor:pointer}
   .btn.primary{background:var(--accent);color:#0f172a;border-color:var(--accent);font-weight:600}
   .btn.danger{color:#fca5a5;border-color:#7f1d1d}
-  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:900px;margin:12px auto 0}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:900px;margin:12px auto 0}
   .stat{background:var(--card);border-radius:12px;padding:8px;text-align:center;border-top:3px solid}
   .stat b{display:block;font-size:22px}
   .stat span{font-size:11px;color:var(--muted)}
@@ -82,7 +82,6 @@
     <div class="stat" style="border-color:var(--prog)"><b id="n-prog">0</b><span>In Progress</span></div>
     <div class="stat" style="border-color:var(--queue)"><b id="n-queue">0</b><span>In Queue</span></div>
     <div class="stat" style="border-color:var(--pend)"><b id="n-pend">0</b><span>Pending</span></div>
-    <div class="stat" style="border-color:var(--done)"><b id="n-done">0</b><span>Done</span></div>
   </div>
 </header>
 
@@ -220,7 +219,7 @@ function render() {
 
   for (const s of STATUSES) {
     const all = tasks.filter(t => (t.status || "Pending") === s.key && (typeFilter === "All" || t.type === typeFilter));
-    $("n-" + s.id).textContent = all.length;
+    const counter = $("n-" + s.id); if (counter) counter.textContent = all.length;
     const items = sortTasks(all
       .filter(t => !q || [t.title, t.type, t.kind, t.assignee, t.pm, t.remarks].some(v => (v || "").toLowerCase().includes(q))));
 
