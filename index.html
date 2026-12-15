@@ -79,6 +79,9 @@
   .ftbl td{padding:10px;border-top:1px solid var(--line);vertical-align:top;word-break:break-word}
   .ftbl a{color:var(--accent);font-weight:600;text-decoration:none}
   .ftbl .job{font-weight:600}
+  .ftbl th.sortable{cursor:pointer;user-select:none}
+  .ftbl th.sortable:hover{color:var(--text)}
+  .ftbl th.sorted{color:var(--accent)}
   .ftbl .ops{white-space:nowrap;text-align:right}
   .ph-Tender{background:#4c1d95;color:#ddd6fe}
   .ph-Operation{background:#064e3b;color:#a7f3d0}
@@ -165,7 +168,7 @@
     </div>
     <div class="tblwrap">
       <table class="ftbl">
-        <thead><tr><th>Job Number</th><th>Keller Code</th><th>Project Manager</th><th>Tender / Operation</th><th id="fopsHead"></th></tr></thead>
+        <thead><tr><th class="sortable" data-key="job">Job Number</th><th class="sortable" data-key="code">Keller Code</th><th class="sortable" data-key="pm">Project Manager</th><th class="sortable" data-key="phase">Tender / Operation</th><th id="fopsHead"></th></tr></thead>
         <tbody id="fbody"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
       </table>
     </div>
@@ -857,6 +860,13 @@ let folders = [];
 let unsubFolders = null;
 let view = lsGet("ogt-view") === "folders" ? "folders" : "tasks";
 let editingFolderId = null;
+let fSort = (() => { try { return JSON.parse(lsGet("ogt-fsort")) || { key: "job", dir: 1 }; } catch { return { key: "job", dir: 1 }; } })();
+document.querySelectorAll(".ftbl th.sortable").forEach(th => th.onclick = () => {
+  const k = th.dataset.key;
+  fSort = { key: k, dir: fSort.key === k ? -fSort.dir : 1 };
+  lsSet("ogt-fsort", JSON.stringify(fSort));
+  renderFolders();
+});
 
 function startFolders() {
   if (unsubFolders) return;
@@ -893,7 +903,17 @@ function renderFolders() {
   const q = $("search").value.trim().toLowerCase();
   const rows = folders
     .filter(f => !q || [f.job, f.code, f.pm, f.phase, f.link].some(v => (v || "").toLowerCase().includes(q)))
-    .sort((a, b) => (a.job || "").localeCompare(b.job || "", undefined, { numeric: true, sensitivity: "base" }));
+    .sort((a, b) => {
+      const A = (a[fSort.key] || "").trim(), B = (b[fSort.key] || "").trim();
+      if (!A !== !B) return A ? -1 : 1;                 // empty cells always at the bottom
+      return (A.localeCompare(B, undefined, { numeric: true, sensitivity: "base" })
+        || (a.job || "").localeCompare(b.job || "", undefined, { numeric: true })) * fSort.dir;
+    });
+  document.querySelectorAll(".ftbl th.sortable").forEach(th => {
+    const on = th.dataset.key === fSort.key;
+    th.classList.toggle("sorted", on);
+    th.textContent = th.textContent.replace(/ [▲▼]$/, "") + (on ? (fSort.dir === 1 ? " ▲" : " ▼") : "");
+  });
   body.replaceChildren();
   if (!rows.length) { body.append(rowMsg(q ? "No match" : (isAdmin ? "No folders yet. Tap + to add one." : "No folders yet."))); return; }
 
