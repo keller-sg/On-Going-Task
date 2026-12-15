@@ -68,6 +68,19 @@
   .msg{font-size:13px;color:var(--muted);text-align:center;padding:30px 10px}
   .err{color:#fca5a5}
   .hbtns{display:flex;gap:6px;flex-shrink:0}
+  .titlerow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+  .tabs{display:flex;gap:6px}
+  .tab{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+  .tab.on{background:var(--accent);color:#0f172a;border-color:var(--accent);font-weight:600}
+  /* Folder Link table */
+  .tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+  table.ftbl{width:100%;border-collapse:collapse;font-size:14px}
+  .ftbl th{text-align:left;background:var(--card2);color:var(--muted);font-weight:600;font-size:12px;padding:10px;white-space:nowrap}
+  .ftbl td{padding:10px;border-top:1px solid var(--line);vertical-align:top;word-break:break-word}
+  .ftbl a{color:var(--accent);font-weight:600;text-decoration:none}
+  .ftbl .job{font-weight:600}
+  .ftbl .ops{white-space:nowrap;text-align:right}
+  .ftbl .ops button,.copybtn{background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:3px 7px;font-size:12px;cursor:pointer;margin-left:4px}
   /* Lock screen */
   .lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
   .lock[hidden]{display:none}
@@ -114,7 +127,13 @@
 <header>
   <div class="top">
     <div>
-      <h1>📋 Drafting On-Going-Task</h1>
+      <div class="titlerow">
+        <h1>📋 Drafting On-Going-Task</h1>
+        <div class="tabs">
+          <button class="tab on" data-view="tasks" type="button">📋 Tasks</button>
+          <button class="tab" data-view="folders" type="button">📁 Folder Link</button>
+        </div>
+      </div>
       <div class="sub" id="updated">Connecting…</div>
     </div>
     <div class="hbtns">
@@ -122,7 +141,7 @@
       <button class="btn" id="authBtn">Logout</button>
     </div>
   </div>
-  <div class="stats">
+  <div class="stats" id="stats">
     <div class="stat" style="border-color:var(--prog)"><b id="n-prog">0</b><span>In Progress</span></div>
     <div class="stat" style="border-color:var(--queue)"><b id="n-queue">0</b><span>In Queue</span></div>
     <div class="stat" style="border-color:var(--pend)"><b id="n-pend">0</b><span>Pending</span></div>
@@ -132,6 +151,14 @@
 <main>
   <input class="search" id="search" placeholder="🔍 Search task, person, PM, remarks…">
   <div id="list"><div class="msg">Loading tasks…</div></div>
+  <div id="folderView" hidden>
+    <div class="tblwrap">
+      <table class="ftbl">
+        <thead><tr><th>Job Number</th><th>Keller Code</th><th>Project Manager</th><th id="fopsHead"></th></tr></thead>
+        <tbody id="fbody"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
 </main>
 
 <button class="fab" id="fab" title="Add task">+</button>
@@ -173,6 +200,24 @@
     </div>
   </form>
 </dialog>
+<dialog id="fDlg">
+  <form id="fForm" method="dialog">
+    <h3 id="fTitle" style="margin:0 0 4px">Add folder</h3>
+    <label>Job Number *</label>
+    <input id="ff-job" required maxlength="60">
+    <div class="row">
+      <div><label>Keller Code</label><input id="ff-code" maxlength="60"></div>
+      <div><label>Project Manager</label><input id="ff-pm" maxlength="80" list="dl-pm"></div>
+    </div>
+    <label>Folder link (optional)</label>
+    <input id="ff-link" maxlength="500" placeholder="https://… (SharePoint / OneDrive) or \\server\folder">
+    <div class="actions" style="justify-content:flex-end;margin-top:16px">
+      <button type="button" class="btn" id="fCancel">Cancel</button>
+      <button type="submit" class="btn primary" id="fSave">Save</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="accDlg">
   <h3 style="margin:0 0 2px">👥 Access</h3>
   <div class="sub">People on this list can view the task list. Only you can edit.</div>
@@ -223,6 +268,7 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 const tasksCol = collection(db, "tasks");
 const allowedCol = collection(db, "allowed");
+const foldersCol = collection(db, "folders");
 const ADMIN_EMAIL = "azlan5075@gmail.com";
 const LS_EMAIL = "ogt-viewer-email";
 const lsGet = k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
@@ -424,8 +470,8 @@ $("form").addEventListener("submit", async (e) => {
   $("saveBtn").disabled = false;
 });
 $("cancelBtn").onclick = () => $("dlg").close();
-$("fab").onclick = () => openForm(null);
-$("search").addEventListener("input", render);
+$("fab").onclick = () => (view === "folders" ? openFolderForm(null) : openForm(null));
+$("search").addEventListener("input", () => { render(); renderFolders(); });
 
 // ================= ACCESS CONTROL =================
 // Data is only loaded after access is confirmed (admin, or an invited email).
@@ -443,6 +489,7 @@ function setLockMsg(text, isErr) {
 function stopTasks() {
   if (unsubTasks) { unsubTasks(); unsubTasks = null; }
   clearTimeout(loadTimer);
+  stopFolders();
 }
 
 function showLock(message, isErr) {
@@ -468,9 +515,11 @@ function updateHeader() {
   $("accessBtn").style.display = isAdmin ? "" : "none";
   $("fab").style.display = isAdmin ? "block" : "none";
   render();
+  renderFolders();
 }
 
 function startTasks() {
+  startFolders();
   if (unsubTasks) return;
   $("updated").textContent = "Connecting…";
   loadTimer = setTimeout(() => {
@@ -769,6 +818,135 @@ $("acc-file").addEventListener("change", (e) => {
   if (f) readImage(f);
   e.target.value = "";
 });
+
+// ================= FOLDER LINK TAB =================
+let folders = [];
+let unsubFolders = null;
+let view = lsGet("ogt-view") === "folders" ? "folders" : "tasks";
+let editingFolderId = null;
+
+function startFolders() {
+  if (unsubFolders) return;
+  unsubFolders = onSnapshot(foldersCol, (snap) => {
+    folders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderFolders();
+  }, (err) => {
+    console.error(err);
+    unsubFolders = null;
+    if (err.code === "permission-denied") showLock("Your access is not active. Please ask Azlan to add your email.", true);
+    else $("fbody").replaceChildren(rowMsg("Cannot load folders: " + (err.code || err.message), true));
+  });
+}
+function stopFolders() {
+  if (unsubFolders) { unsubFolders(); unsubFolders = null; }
+  folders = [];
+}
+
+function rowMsg(text, isErr) {
+  const tr = el("tr"); const td = el("td", "empty" + (isErr ? " err" : ""), text);
+  td.colSpan = 4; tr.append(td); return tr;
+}
+
+function copyText(text, btn) {
+  const done = () => { const o = btn.textContent; btn.textContent = "✓ Copied"; setTimeout(() => (btn.textContent = o), 1200); };
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, () => prompt("Copy this path:", text));
+  else prompt("Copy this path:", text);
+}
+
+function renderFolders() {
+  const body = $("fbody");
+  if (!body) return;
+  $("fopsHead").textContent = isAdmin ? "" : "";
+  const q = $("search").value.trim().toLowerCase();
+  const rows = folders
+    .filter(f => !q || [f.job, f.code, f.pm, f.link].some(v => (v || "").toLowerCase().includes(q)))
+    .sort((a, b) => (a.job || "").localeCompare(b.job || "", undefined, { numeric: true, sensitivity: "base" }));
+  body.replaceChildren();
+  if (!rows.length) { body.append(rowMsg(q ? "No match" : (isAdmin ? "No folders yet. Tap + to add one." : "No folders yet."))); return; }
+
+  for (const f of rows) {
+    const tr = el("tr");
+    // Job Number (clickable when it has a web link; copy button for network paths)
+    const tdJob = el("td", "job");
+    const link = (f.link || "").trim();
+    if (/^https:\/\//i.test(link)) {
+      const a = el("a", "", (f.job || "(no number)") + " ↗");
+      a.href = link; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = link;
+      tdJob.append(a);
+    } else {
+      tdJob.append(document.createTextNode(f.job || "(no number)"));
+      if (link) {
+        const cb = el("button", "copybtn", "📋 Path"); cb.title = link; cb.type = "button";
+        cb.onclick = () => copyText(link, cb);
+        tdJob.append(cb);
+      }
+    }
+    tr.append(tdJob, el("td", "", f.code || ""), el("td", "", f.pm || ""));
+
+    const ops = el("td", "ops");
+    if (isAdmin) {
+      const e = el("button", "", "✏️"); e.title = "Edit"; e.type = "button"; e.onclick = () => openFolderForm(f);
+      const d = el("button", "", "🗑"); d.title = "Delete"; d.type = "button";
+      d.onclick = async () => {
+        if (!confirm("Delete " + (f.job || "this row") + "?")) return;
+        try { await deleteDoc(doc(db, "folders", f.id)); } catch (err) { alertErr(err); }
+      };
+      ops.append(e, d);
+    }
+    tr.append(ops);
+    body.append(tr);
+  }
+}
+
+function fillPmSuggestions() {
+  const names = [...new Set([...tasks, ...folders].map(x => (x.pm || "").trim()).filter(Boolean))].sort();
+  $("dl-pm").replaceChildren(...names.map(n => { const o = document.createElement("option"); o.value = n; return o; }));
+}
+
+function openFolderForm(f) {
+  editingFolderId = f ? f.id : null;
+  $("fTitle").textContent = f ? "Edit folder" : "Add folder";
+  $("ff-job").value = f?.job || "";
+  $("ff-code").value = f?.code || "";
+  $("ff-pm").value = f?.pm || "";
+  $("ff-link").value = f?.link || "";
+  fillPmSuggestions();
+  $("fDlg").showModal();
+}
+$("fCancel").onclick = () => $("fDlg").close();
+$("fForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const data = {
+    job: $("ff-job").value.trim(),
+    code: $("ff-code").value.trim(),
+    pm: $("ff-pm").value.trim(),
+    link: $("ff-link").value.trim(),
+    updatedAt: serverTimestamp()
+  };
+  if (!data.job) return;
+  $("fSave").disabled = true;
+  try {
+    if (editingFolderId) await updateDoc(doc(db, "folders", editingFolderId), data);
+    else await addDoc(foldersCol, { ...data, createdAt: serverTimestamp() });
+    $("fDlg").close();
+  } catch (err) { alertErr(err); }
+  $("fSave").disabled = false;
+});
+
+function setView(v) {
+  view = v;
+  lsSet("ogt-view", v);
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.view === v));
+  const isFolders = v === "folders";
+  $("stats").style.display = isFolders ? "none" : "";
+  $("list").hidden = isFolders;
+  $("folderView").hidden = !isFolders;
+  $("search").placeholder = isFolders ? "🔍 Search job number, Keller code, PM…" : "🔍 Search task, person, PM, remarks…";
+  $("fab").title = isFolders ? "Add folder" : "Add task";
+  render(); renderFolders();
+}
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => setView(b.dataset.view));
+setView(view);
 </script>
 </body>
 </html>
