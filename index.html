@@ -118,47 +118,6 @@
   .found label{display:flex;align-items:center;gap:8px;margin:0;padding:6px 2px;font-size:14px;color:var(--text);word-break:break-all}
   .found input{width:auto}
   .tag{font-size:11px;color:var(--done);margin-left:auto;flex-shrink:0}
-  .tabs{flex-wrap:wrap}
-  @media (max-width:600px){
-    .top{flex-wrap:wrap}
-    .top>div:first-child{flex:1 1 100%}
-    .hbtns{margin-left:auto}
-    .tab{padding:5px 10px}
-  }
-  /* Drawing List tab */
-  .dpick{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
-  .dpick select{flex:1;width:auto;min-width:220px}
-  .dinfo{font-size:13px;color:var(--muted);white-space:nowrap}
-  .dinfo b{color:var(--text)}
-  .dwrap{max-height:calc(100vh - 220px)}
-  table.dtbl{border-collapse:separate;border-spacing:0;font-size:13px;min-width:640px}
-  .dtbl th,.dtbl td{border-top:none;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
-  .dtbl thead th{position:sticky;top:0;z-index:3}
-  .dtbl td:first-child,.dtbl th:first-child{position:sticky;left:0;z-index:2;background:var(--card);font-weight:600;white-space:nowrap}
-  .dtbl thead th:first-child{z-index:4;background:var(--card2)}
-  .dtbl tbody tr:nth-child(even) td{background:#223047}
-  .dtbl td.c{text-align:center}
-  .dtbl td.old{font-size:12px;color:var(--muted)}
-  .dtbl td.title{min-width:240px}
-  .dtbl td.edit{cursor:text;outline:none}
-  .dtbl td.edit:empty::before{content:"tap to type, or paste picture";color:#475569;font-style:italic}
-  .dtbl td.edit:focus{background:#334155 !important;box-shadow:inset 0 0 0 2px var(--accent)}
-  .dtbl tr.grp td{background:#0b1222 !important;color:var(--accent);font-weight:700;font-size:12px}
-  .dtbl tr.hid td{opacity:.4}
-  .dtbl tr.hid td:first-child{opacity:1;color:#64748b;text-decoration:line-through}
-  .eye{background:none;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:14px;padding:2px 6px;margin-right:8px;color:var(--text)}
-  .dbox{border:1px dashed var(--line);border-radius:12px;padding:12px;margin-top:12px}
-  .dbox h4{margin:0 0 6px;font-size:14px}
-  .drow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .radio{display:flex;gap:14px}
-  .radio label{display:flex;gap:6px;align-items:center;margin:0;color:var(--text);font-size:14px}
-  .radio input{width:auto}
-  .tip{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}
-  .tip b{color:var(--text)}
-  #d-files{min-height:200px;font-family:ui-monospace,Consolas,monospace;font-size:13px;white-space:pre;overflow:auto}
-  #dPreview{max-width:100%;max-height:160px;margin-top:8px;border-radius:8px;display:none}
-  .dmsg{font-size:13px;margin-top:8px;color:var(--accent);min-height:18px;white-space:pre-wrap}
-  .dmsg.err{color:#fca5a5}
 </style>
 </head>
 <body class="locked">
@@ -184,7 +143,6 @@
         <div class="tabs">
           <button class="tab on" data-view="tasks" type="button">📋 Tasks</button>
           <button class="tab" data-view="folders" type="button">📁 Folder Link</button>
-          <button class="tab" data-view="drawings" type="button">📐 Drawing List</button>
         </div>
       </div>
       <div class="sub" id="updated">Connecting…</div>
@@ -212,25 +170,6 @@
       <table class="ftbl">
         <thead><tr><th class="sortable" data-key="job">Job Number</th><th class="sortable" data-key="code">Keller Code</th><th class="sortable" data-key="pm">Project Manager</th><th class="sortable" data-key="phase">Tender / Operation</th><th id="fopsHead"></th></tr></thead>
         <tbody id="fbody"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
-      </table>
-    </div>
-  </div>
-  <div id="drawView" hidden>
-    <div class="dpick">
-      <select id="dProj"></select>
-      <span class="dinfo" id="dInfo"></span>
-    </div>
-    <div class="ftools" id="dAdminBar" style="display:none">
-      <button class="btn" id="dEditBtn" type="button">✎ Add / edit files</button>
-      <button class="btn danger" id="dDelBtn" type="button">🗑 Delete project</button>
-    </div>
-    <div class="ftools" id="dConnectBar" style="display:none">
-      <button class="btn" id="dConnect" type="button">🔑 Sign in to edit drawings</button>
-    </div>
-    <div class="tblwrap dwrap">
-      <table class="ftbl dtbl">
-        <thead><tr><th>Drawing No.</th><th>Title</th><th>Latest Rev</th><th>Previous Revs</th></tr></thead>
-        <tbody id="dBody"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
       </table>
     </div>
   </div>
@@ -341,43 +280,6 @@
     <button class="btn" id="acc-close" type="button">Close</button>
   </div>
 </dialog>
-<dialog id="dDlg" style="width:min(680px,96vw)">
-  <h3 id="dTitle" style="margin:0 0 4px">New project</h3>
-  <div class="row">
-    <div><label>Project Code *</label><input id="d-code" placeholder="e.g. D2014-00169" maxlength="60"></div>
-    <div><label>Project Name</label><input id="d-name" placeholder="e.g. CE05 Vibro Floatation" maxlength="150"></div>
-  </div>
-  <div class="dbox">
-    <h4>📷 Add from screenshot</h4>
-    <div class="drow">
-      <span style="font-size:14px">These files are:</span>
-      <div class="radio">
-        <label><input type="radio" name="dftype" value="pdf" checked> PDF</label>
-        <label><input type="radio" name="dftype" value="dwg"> DWG</label>
-      </div>
-    </div>
-    <div class="drow" style="margin-top:8px">
-      <button class="btn primary" id="dImgBtn" type="button">Choose screenshot</button>
-      <span class="tip" style="margin:0">or press <b>Ctrl + V</b> to paste a screenshot</span>
-    </div>
-    <img id="dPreview" alt="">
-    <div class="dmsg" id="dOcrMsg"></div>
-    <div class="tip">Take one screenshot for PDFs and one for DWGs, or sort the folder by <b>Type</b> first. Always check the names below after reading. The app may misread a letter.</div>
-  </div>
-  <div class="dbox">
-    <h4>📋 Or paste the file names (most accurate)</h4>
-    <div class="tip">In File Explorer: select the files → press <b>Ctrl + Shift + C</b> (Copy as path) → click in the box below → <b>Ctrl + V</b>.<br>
-    The file type (.dwg / .pdf) is detected automatically. Other file types are ignored.</div>
-  </div>
-  <label>Files in this project, one per line (you can edit or delete lines)</label>
-  <textarea id="d-files" spellcheck="false" placeholder="D2014-00169-CE05-C-D-VF-PA2-001-00.pdf&#10;D2014-00169-CE05-C-D-VF-PA2-001-00.dwg"></textarea>
-  <div class="dmsg" id="dMsg"></div>
-  <div class="actions" style="justify-content:flex-end;margin-top:16px">
-    <button class="btn" id="dClose" type="button">Cancel</button>
-    <button class="btn primary" id="dSave" type="button">Save</button>
-  </div>
-</dialog>
-<input type="file" id="dImgInput" accept="image/*" multiple hidden>
 <datalist id="dl-assignee"></datalist>
 <datalist id="dl-pm"></datalist>
 
@@ -385,7 +287,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, writeBatch, setDoc, getDoc }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged, signInAnonymously, getRedirectResult }
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged, signInAnonymously }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig = {
@@ -604,7 +506,7 @@ $("form").addEventListener("submit", async (e) => {
   $("saveBtn").disabled = false;
 });
 $("cancelBtn").onclick = () => $("dlg").close();
-$("fab").onclick = () => (view === "folders" ? openFolderForm(null) : view === "drawings" ? window.ogtDrawNew?.() : openForm(null));
+$("fab").onclick = () => (view === "folders" ? openFolderForm(null) : openForm(null));
 $("search").addEventListener("input", () => { render(); renderFolders(); });
 
 // ================= ACCESS CONTROL =================
@@ -626,22 +528,7 @@ function stopTasks() {
   stopFolders();
 }
 
-// Tell the Drawing List tab (separate script below) whether the page is open and who is signed in
-function emitState(unlocked) {
-  window.ogtState = { unlocked, isAdmin };
-  window.dispatchEvent(new CustomEvent("ogt:state", { detail: window.ogtState }));
-}
-// Pass the admin's Google sign-in to the Drawing List database, so one login covers both
-function shareGoogle(res) {
-  const token = GoogleAuthProvider.credentialFromResult(res)?.accessToken;
-  if (!token) return;
-  window.ogtGoogleToken = token;
-  window.dispatchEvent(new CustomEvent("ogt:google", { detail: token }));
-}
-getRedirectResult(auth).then(res => res && shareGoogle(res)).catch(() => {});
-
 function showLock(message, isErr) {
-  emitState(false);
   stopTasks();
   tasks = [];
   $("list").replaceChildren(el("div", "msg", "Loading tasks…"));
@@ -663,7 +550,6 @@ function unlock() {
 function updateHeader() {
   $("accessBtn").style.display = isAdmin ? "" : "none";
   $("fab").style.display = isAdmin ? "block" : "none";
-  emitState(true);
   render();
   renderFolders();
 }
@@ -736,7 +622,7 @@ $("adminLink").onclick = async (e) => {
   e.preventDefault();
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
-  try { shareGoogle(await signInWithPopup(auth, provider)); }
+  try { await signInWithPopup(auth, provider); }
   catch (err) {
     if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")
       return signInWithRedirect(auth, provider);
@@ -747,7 +633,6 @@ $("adminLink").onclick = async (e) => {
 
 // ---- Logout ----
 $("authBtn").onclick = async () => {
-  try { await window.ogtDrawSignOut?.(); } catch {}
   try { await signOut(auth); } catch {}
   location.reload();
 };
@@ -898,7 +783,6 @@ $("acc-clear").onclick = () => { foundEmails = []; renderFound(); setAccStatus("
 
 // ---- OCR with Tesseract.js (loaded only when first needed) ----
 let tessLoading = null;
-window.ogtLoadTesseract = () => loadTesseract();
 function loadTesseract() {
   if (window.Tesseract) return Promise.resolve();
   if (!tessLoading) tessLoading = new Promise((resolve, reject) => {
@@ -974,7 +858,7 @@ $("acc-file").addEventListener("change", (e) => {
 // ================= FOLDER LINK TAB =================
 let folders = [];
 let unsubFolders = null;
-let view = ["folders", "drawings"].includes(lsGet("ogt-view")) ? lsGet("ogt-view") : "tasks";
+let view = lsGet("ogt-view") === "folders" ? "folders" : "tasks";
 let editingFolderId = null;
 let fSort = (() => { try { return JSON.parse(lsGet("ogt-fsort")) || { key: "job", dir: 1 }; } catch { return { key: "job", dir: 1 }; } })();
 document.querySelectorAll(".ftbl th.sortable").forEach(th => th.onclick = () => {
@@ -1110,13 +994,12 @@ function setView(v) {
   view = v;
   lsSet("ogt-view", v);
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.view === v));
-  $("stats").style.display = v === "tasks" ? "" : "none";
-  $("list").hidden = v !== "tasks";
-  $("folderView").hidden = v !== "folders";
-  $("drawView").hidden = v !== "drawings";
-  $("search").placeholder = { tasks: "🔍 Search task, person, PM, remarks…", folders: "🔍 Search job number, Keller code, PM…",
-                              drawings: "🔍 Search drawing no., title, project…" }[v];
-  $("fab").title = { tasks: "Add task", folders: "Add folder", drawings: "Add drawing project" }[v];
+  const isFolders = v === "folders";
+  $("stats").style.display = isFolders ? "none" : "";
+  $("list").hidden = isFolders;
+  $("folderView").hidden = !isFolders;
+  $("search").placeholder = isFolders ? "🔍 Search job number, Keller code, PM…" : "🔍 Search task, person, PM, remarks…";
+  $("fab").title = isFolders ? "Add folder" : "Add task";
   render(); renderFolders();
 }
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => setView(b.dataset.view));
@@ -1297,361 +1180,6 @@ $("xlImport").onclick = async () => {
   $("xlImport").disabled = false;
 };
 setView(view);
-</script>
-
-<!-- ================= DRAWING LIST TAB (data stays in its own Firebase project: drawing-list-a3cf9) ================= -->
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, FieldPath }
-  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut, onAuthStateChanged }
-  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-
-const dApp = initializeApp({
-  apiKey: "AIzaSyCNuhxVgT--O3gmIWLW9udeoBiv34KpfSs",
-  authDomain: "drawing-list-a3cf9.firebaseapp.com",
-  projectId: "drawing-list-a3cf9",
-  storageBucket: "drawing-list-a3cf9.firebasestorage.app",
-  messagingSenderId: "735375811613",
-  appId: "1:735375811613:web:b241e6aa681dfa14d8d2f4"
-}, "drawings");
-const db = getFirestore(dApp);
-const auth = getAuth(dApp);
-const ADMIN_EMAIL = "azlan5075@gmail.com";
-const COL = "drawingProjects";
-const col = collection(db, COL);
-
-const $ = id => document.getElementById(id);
-const lsGet = k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const setMsg = (id, t, err) => { $(id).textContent = t; $(id).className = "dmsg" + (err ? " err" : ""); };
-const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
-
-let projects = [], current = lsGet("ogt-dproj") || "__all", editing = null;
-let pageAdmin = false;     // signed in as admin on the main page
-let dbAdmin = false;       // signed in as admin on the Drawing List database
-let unsub = null;
-const isAdmin = () => pageAdmin && dbAdmin;
-
-/* ---------- Connection to the main page ---------- */
-function applyState(s) {
-  pageAdmin = !!s.isAdmin;
-  if (s.unlocked) start(); else stop();
-  render();
-}
-window.addEventListener("ogt:state", e => applyState(e.detail));
-window.addEventListener("ogt:google", e => connectWith(e.detail));
-if (window.ogtState) applyState(window.ogtState);
-if (window.ogtGoogleToken) connectWith(window.ogtGoogleToken);
-window.ogtDrawSignOut = () => signOut(auth);
-window.ogtDrawNew = () => openModal(null);
-
-async function connectWith(token) {
-  if (!token || auth.currentUser?.email === ADMIN_EMAIL) return;
-  try { await signInWithCredential(auth, GoogleAuthProvider.credential(null, token)); }
-  catch (err) { console.warn("Drawing List sign-in needs a separate tap:", err.code || err); render(); }
-}
-$("dConnect").onclick = async () => {
-  const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" });
-  try { await signInWithPopup(auth, p); }
-  catch (err) { if (err.code !== "auth/popup-closed-by-user") alert("Sign-in error: " + (err.code || err.message)); }
-  if (auth.currentUser && auth.currentUser.email !== ADMIN_EMAIL) { alert(auth.currentUser.email + " is not the admin account."); await signOut(auth); }
-};
-onAuthStateChanged(auth, u => { dbAdmin = !!u && u.email === ADMIN_EMAIL; render(); });
-
-function start() {
-  if (unsub) return;
-  unsub = onSnapshot(col, snap => { projects = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); },
-    err => { unsub = null; $("dBody").innerHTML = `<tr><td colspan="4" class="empty err">Cannot load drawings: ${esc(err.code || err.message)}</td></tr>`; });
-}
-function stop() { if (unsub) { unsub(); unsub = null; } projects = []; }
-
-/* ---------- File names → drawings ---------- */
-const lookKey = n => n.toUpperCase().replace(/O/g,"0").replace(/[IL]/g,"1").replace(/S/g,"5").replace(/B/g,"8").replace(/Z/g,"2");
-function parseName(file) {
-  const ext = (file.match(/\.(dwg|pdf)$/i) || [,""])[1].toLowerCase();
-  let base = file.replace(/\.(dwg|pdf)$/i, "").trim();
-  let rev = "", m;
-  if ((m = base.match(/^(.+)-(\d{1,2}|[A-Z])$/))) { base = m[1]; rev = m[2]; }
-  else if ((m = base.match(/^(.+?)[\s_\-.(\[]*rev(?:ision)?\.?\s*[_\-]?\s*([A-Za-z0-9]{1,3})[)\]]?$/i))) { base = m[1]; rev = m[2].toUpperCase(); }
-  return { no: base, rev, ext };
-}
-const normNo = no => lookKey(no.replace(/[-_\s]/g, ""));
-function sameDrawing(a, b) {
-  if (a === b) return true;
-  if (Math.abs(a.length - b.length) !== 1) return false;
-  const [long, short] = a.length > b.length ? [a, b] : [b, a];
-  for (let i = 0; i < long.length; i++)
-    if (long[i] === "1" && /[A-Z]/.test(long[i + 1] || "") && long.slice(0, i) + long.slice(i + 1) === short) return true;
-  return false;
-}
-function buildDrawings(files) {
-  const groups = [];
-  for (const f of files) {
-    const p = parseName(f); if (!p.ext) continue;
-    const k = normNo(p.no);
-    let g = groups.find(g => [...g.keys].some(x => sameDrawing(x, k)));
-    if (!g) { g = { keys: new Set(), names: new Map(), revs: new Map() }; groups.push(g); }
-    g.keys.add(k);
-    g.names.set(p.no, (g.names.get(p.no) || 0) + 1);
-    const r = g.revs.get(p.rev) || { dwg: false, pdf: false };
-    r[p.ext] = true; g.revs.set(p.rev, r);
-  }
-  return groups.map(g => {
-    const no = [...g.names.entries()].sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)[0][0];
-    const revs = [...g.revs.keys()].sort(natural);
-    const latest = revs[revs.length - 1];
-    return { no, rev: latest, ...g.revs.get(latest), old: revs.slice(0, -1).reverse(), alias: [...g.names.keys()] };
-  }).sort((a, b) => natural(a.no, b.no));
-}
-function cleanList(text) {
-  const out = [], seen = new Set();
-  for (let line of text.split(/\r?\n/)) {
-    line = line.trim().replace(/^"+|"+$/g, "");
-    if (!line) continue;
-    line = line.split(/[\\/]/).pop().trim();
-    if (!/\.(dwg|pdf)$/i.test(line)) continue;
-    const key = line.toLowerCase();
-    if (!seen.has(key)) { seen.add(key); out.push(line); }
-  }
-  return out;
-}
-function mergeIntoBox(newNames, msgId) {
-  const existing = cleanList($("d-files").value);
-  const have = new Set(existing.map(n => n.toLowerCase()));
-  const incoming = cleanList(newNames.join("\n"));
-  const added = incoming.filter(n => !have.has(n.toLowerCase()));
-  const skipped = incoming.length - added.length;
-  const all = [...existing, ...added];
-  $("d-files").value = all.join("\n");
-  const seen = new Map(), alike = [];
-  for (const n of all) { const k = lookKey(n); if (seen.has(k)) alike.push(`${seen.get(k)}  ⇄  ${n}`); else seen.set(k, n); }
-  let t = `✓ ${added.length} new added · ${skipped} skipped (already in list) · ${all.length} files total`;
-  if (alike.length) t += `\n⚠ These look like the same file (check spelling, delete the wrong one):\n` + alike.join("\n");
-  setMsg(msgId, t, alike.length > 0);
-}
-
-/* ---------- Screenshot reading (OCR) ---------- */
-async function getTesseract() {
-  if (!window.Tesseract) await window.ogtLoadTesseract();
-  return window.Tesseract;
-}
-function prepImage(img) {
-  const scale = img.width < 900 ? 3 : img.width < 1600 ? 2 : 1;
-  const c = document.createElement("canvas");
-  c.width = img.width * scale; c.height = img.height * scale;
-  const ctx = c.getContext("2d");
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(img, 0, 0, c.width, c.height);
-  const d = ctx.getImageData(0, 0, c.width, c.height), px = d.data;
-  let sum = 0;
-  for (let i = 0; i < px.length; i += 4) sum += (px[i]*.3 + px[i+1]*.59 + px[i+2]*.11);
-  const dark = sum / (px.length / 4) < 128;
-  for (let i = 0; i < px.length; i += 4) {
-    let g = px[i]*.3 + px[i+1]*.59 + px[i+2]*.11;
-    if (dark) g = 255 - g;
-    g = g > 150 ? 255 : 0;
-    px[i] = px[i+1] = px[i+2] = g;
-  }
-  ctx.putImageData(d, 0, 0);
-  return c;
-}
-function cleanOcrLine(line) {
-  let s = line.replace(/[|]/g, " ").trim().split(/\s{3,}/)[0];
-  s = s.replace(/\s+\d{1,2}\s*[\/.]\s*\d.*$/, "");
-  s = s.replace(/^[^A-Za-z0-9]+/, "");
-  s = s.replace(/^\S{1,2}\s+(?=\S{3,})/, "");
-  let parts = s.split(/\s+/);
-  while (parts.length > 1 && (/^[^A-Za-z0-9]+$/.test(parts.at(-1)) || parts.at(-1).length <= 2)) parts.pop();
-  s = parts.join(" ").replace(/[^A-Za-z0-9)\]]+$/, "");
-  s = s.replace(/—|–/g, "-").replace(/\s*-\s*/g, "-");
-  return s.length >= 4 && /[A-Za-z]/.test(s) && /\d/.test(s) ? s : "";
-}
-async function readImage(file) {
-  const ext = document.querySelector('input[name="dftype"]:checked').value;
-  const url = URL.createObjectURL(file);
-  $("dPreview").src = url; $("dPreview").style.display = "block";
-  const img = new Image(); img.src = url; await img.decode();
-  setMsg("dOcrMsg", "Loading text reader…");
-  const T = await getTesseract();
-  setMsg("dOcrMsg", "Reading picture… 0%");
-  const worker = await T.createWorker("eng", 1, {
-    logger: m => { if (m.status === "recognizing text") setMsg("dOcrMsg", `Reading picture… ${Math.round(m.progress*100)}%`); }
-  });
-  await worker.setParameters({
-    tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_&()., /",
-    preserve_interword_spaces: "1"
-  });
-  const { data } = await worker.recognize(prepImage(img));
-  await worker.terminate();
-  const names = data.text.split("\n").map(cleanOcrLine).filter(Boolean).map(n => n + "." + ext);
-  setMsg("dOcrMsg", `Read ${names.length} names as ${ext.toUpperCase()} from the picture. Please check them below.`);
-  mergeIntoBox(names, "dMsg");
-}
-async function handleImages(files) {
-  for (const f of files) {
-    try { await readImage(f); } catch (e) { setMsg("dOcrMsg", "Could not read picture: " + (e.message || e), true); }
-  }
-}
-async function ocrTitle(file, drawingNo) {
-  const url = URL.createObjectURL(file);
-  const img = new Image(); img.src = url; await img.decode();
-  const T = await getTesseract();
-  const worker = await T.createWorker("eng");
-  await worker.setParameters({ preserve_interword_spaces: "1" });
-  const { data } = await worker.recognize(prepImage(img));
-  await worker.terminate();
-  const lines = data.text.split("\n").map(l => l.trim()).filter(Boolean)
-    .filter(l => !/^drawing\s*title:?$/i.test(l))
-    .map(l => l.replace(/^drawing\s*title:?\s*/i, ""));
-  let text = lines.join(" ").replace(/\s+/g, " ").trim();
-  const parts = drawingNo.toUpperCase().split(/[-&_\s]+/).filter(x => x.length >= 2);
-  text = text.split(" ").map(w => {
-    const core = w.replace(/[^A-Za-z0-9&]/g, "");
-    const hit = parts.find(pt => pt !== core.toUpperCase() && lookKey(pt) === lookKey(core));
-    return hit ? w.replace(core, hit) : w;
-  }).join(" ");
-  return text;
-}
-
-/* ---------- Table ---------- */
-function render() {
-  const admin = isAdmin();
-  const sel = $("dProj");
-  sel.replaceChildren(new Option(`All projects (${projects.length})`, "__all"));
-  const sorted = [...projects].sort((a, b) => natural(a.code || "", b.code || ""));
-  sorted.forEach(p => sel.append(new Option(`${p.code}${p.name ? " – " + p.name : ""}`, p.id)));
-  if (current !== "__all" && projects.length && !projects.some(p => p.id === current)) current = "__all";
-  sel.value = projects.some(p => p.id === current) ? current : "__all";
-
-  const q = $("search").value.trim().toLowerCase();
-  const list = sel.value === "__all" ? sorted : projects.filter(p => p.id === current);
-  const body = $("dBody"); body.replaceChildren();
-  let n = 0;
-  for (const p of list) {
-    const projHit = q && [p.code, p.name].some(v => (v || "").toLowerCase().includes(q));
-    const hiddenMap = p.hidden || {}, titles = p.titles || {};
-    const rows = buildDrawings(p.files || []).map(d => ({ ...d,
-      hid: d.alias.some(a => hiddenMap[a]),
-      title: d.alias.map(a => titles[a]).find(Boolean) || "" }))
-      .filter(d => admin || !d.hid)
-      .filter(d => !q || projHit || [d.no, d.title, ...d.alias].some(v => (v || "").toLowerCase().includes(q)));
-    if (q && !rows.length) continue;
-    if (sel.value === "__all") {
-      const shown = rows.filter(d => !d.hid).length, hidden = rows.length - shown;
-      const g = document.createElement("tr"); g.className = "grp";
-      g.innerHTML = `<td colspan="4">${esc(p.code)}${p.name ? " – " + esc(p.name) : ""} (${shown}${admin && hidden ? ` shown · ${hidden} hidden` : ""})</td>`;
-      body.append(g);
-    }
-    for (const d of rows) {
-      if (!d.hid) n++;
-      const tr = document.createElement("tr");
-      if (d.hid) tr.className = "hid";
-      const eye = admin ? `<button class="eye" type="button" data-p="${esc(p.id)}" data-no="${esc(d.no)}" data-hid="${d.hid ? 1 : 0}"
-          title="${d.hid ? "Hidden from viewers – tap to show" : "Shown – tap to hide"}">${d.hid ? "🙈" : "👁"}</button>` : "";
-      tr.innerHTML = `<td>${eye}${esc(d.no)}</td>
-        <td class="title${admin ? " edit" : ""}" ${admin ? 'contenteditable="plaintext-only"' : ""}
-            data-p="${esc(p.id)}" data-no="${esc(d.no)}" data-old="${esc(d.title)}">${esc(d.title)}</td>
-        <td class="c">${esc(d.rev)}</td>
-        <td class="old">${esc(d.old.join(", "))}</td>`;
-      body.append(tr);
-    }
-  }
-  if (!body.children.length) body.innerHTML = `<tr><td colspan="4" class="empty">${
-    !unsub && !projects.length ? "Loading…" : q ? "No match" : projects.length ? "No drawings in this project yet" : (admin ? "No projects yet · tap + to add one" : "No projects yet")}</td></tr>`;
-  $("dInfo").innerHTML = `<b>${n}</b> drawings`;
-  $("dAdminBar").style.display = admin ? "flex" : "none";
-  $("dConnectBar").style.display = pageAdmin && !dbAdmin ? "flex" : "none";
-  $("dEditBtn").disabled = $("dDelBtn").disabled = sel.value === "__all";
-}
-$("search").addEventListener("input", render);
-$("dProj").onchange = e => { current = e.target.value; lsSet("ogt-dproj", current); render(); };
-
-// Show / hide a drawing (admin)
-$("dBody").addEventListener("click", async e => {
-  const b = e.target.closest?.(".eye"); if (!b) return;
-  const hide = b.dataset.hid !== "1";
-  try { await updateDoc(doc(db, COL, b.dataset.p), new FieldPath("hidden", b.dataset.no), hide); }
-  catch (err) { alert("Could not change: " + err.message); }
-});
-// Title editing (admin): saves on Enter or tapping outside the cell
-$("dBody").addEventListener("keydown", e => {
-  if (e.target.classList?.contains("edit") && e.key === "Enter") { e.preventDefault(); e.target.blur(); }
-});
-$("dBody").addEventListener("focusout", async e => {
-  const td = e.target; if (!td.classList?.contains("edit")) return;
-  const val = td.textContent.trim();
-  if (val === td.dataset.old) return;
-  try {
-    await updateDoc(doc(db, COL, td.dataset.p), new FieldPath("titles", td.dataset.no), val);
-    td.dataset.old = val;
-  } catch (err) { alert("Could not save title: " + err.message); td.textContent = td.dataset.old; }
-});
-
-/* ---------- Add / edit project ---------- */
-function openModal(p) {
-  if (!isAdmin()) { alert("Tap “🔑 Sign in to edit drawings” first."); return; }
-  editing = p ? p.id : null;
-  $("dTitle").textContent = p ? `Update ${p.code} — new files are added, duplicates skipped` : "New drawing project";
-  $("d-code").value = p?.code || ""; $("d-name").value = p?.name || "";
-  $("d-files").value = (p?.files || []).join("\n");
-  $("dPreview").style.display = "none"; setMsg("dOcrMsg", ""); setMsg("dMsg", "");
-  $("dDlg").showModal();
-}
-$("dSave").onclick = async () => {
-  const code = $("d-code").value.trim(), name = $("d-name").value.trim();
-  if (!code) return setMsg("dMsg", "Please fill in the Project Code.", true);
-  const files = cleanList($("d-files").value);
-  const before = editing ? (projects.find(p => p.id === editing)?.files || []).length : 0;
-  const data = { code, name, files, updatedAt: serverTimestamp() };
-  $("dSave").disabled = true;
-  try {
-    if (editing) {
-      await updateDoc(doc(db, COL, editing), data);
-      if (files.length !== before) alert(`Saved ✓  ${before} → ${files.length} files`);
-    } else {
-      const ref = await addDoc(col, { ...data, createdMs: Date.now() });
-      current = ref.id; lsSet("ogt-dproj", current);
-    }
-    $("dDlg").close();
-  } catch (e) { setMsg("dMsg", "Could not save: " + e.message, true); }
-  $("dSave").disabled = false;
-};
-$("dClose").onclick = () => $("dDlg").close();
-$("dEditBtn").onclick = () => openModal(projects.find(p => p.id === current));
-$("dDelBtn").onclick = async () => {
-  const p = projects.find(x => x.id === current);
-  if (!p || !confirm(`Delete drawing project ${p.code} from the list?`)) return;
-  try { await deleteDoc(doc(db, COL, p.id)); current = "__all"; lsSet("ogt-dproj", current); } catch (e) { alert(e.message); }
-};
-$("dImgBtn").onclick = () => { $("dImgInput").value = ""; $("dImgInput").click(); };
-$("dImgInput").onchange = e => handleImages([...e.target.files]);
-
-document.addEventListener("paste", async e => {
-  const td = e.target.closest?.("#dBody td.edit");
-  if (td) {
-    const imgFile = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/"))?.getAsFile();
-    if (imgFile) {
-      e.preventDefault();
-      td.textContent = "Reading title…";
-      try { td.textContent = await ocrTitle(imgFile, td.dataset.no); }
-      catch (err) { td.textContent = td.dataset.old; alert("Could not read picture: " + (err.message || err)); }
-      td.focus();
-      const r = document.createRange(); r.selectNodeContents(td); r.collapse(false);
-      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
-    }
-    return;
-  }
-  if (!$("dDlg").open) return;
-  const imgs = [...(e.clipboardData?.items || [])].filter(i => i.type.startsWith("image/")).map(i => i.getAsFile());
-  if (imgs.length) { e.preventDefault(); handleImages(imgs); return; }
-  const txt = e.clipboardData?.getData("text") || "";
-  if (e.target.id === "d-files" && /\.(dwg|pdf)/i.test(txt) && $("d-files").value.trim()) {
-    e.preventDefault(); mergeIntoBox(txt.split(/\r?\n/), "dMsg");
-  }
-});
-render();
 </script>
 </body>
 </html>
