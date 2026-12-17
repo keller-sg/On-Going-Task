@@ -140,7 +140,7 @@
     <div>
       <div class="titlerow">
         <h1>📋 Drafting On-Going-Task</h1>
-        <div class="tabs">
+        <div class="tabs" style="display:none">
           <button class="tab on" data-view="tasks" type="button">📋 Tasks</button>
           <button class="tab" data-view="folders" type="button">📁 Folder Link</button>
         </div>
@@ -858,7 +858,7 @@ $("acc-file").addEventListener("change", (e) => {
 // ================= FOLDER LINK TAB =================
 let folders = [];
 let unsubFolders = null;
-let view = lsGet("ogt-view") === "folders" ? "folders" : "tasks";
+let view = "tasks";   // Folder Link tab switched off
 let editingFolderId = null;
 let fSort = (() => { try { return JSON.parse(lsGet("ogt-fsort")) || { key: "job", dir: 1 }; } catch { return { key: "job", dir: 1 }; } })();
 document.querySelectorAll(".ftbl th.sortable").forEach(th => th.onclick = () => {
